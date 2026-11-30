@@ -75,6 +75,16 @@ class Salesforce extends AbstractIntegration
     }
 
     /**
+     * The API's resources for its version (GET /services/data/vNN.0/): needs a valid token. Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->makeRequest('');
+
+        return true;
+    }
+
+    /**
      * @return mixed
      */
     public function get_email_list()
@@ -211,9 +221,10 @@ class Salesforce extends AbstractIntegration
                 // For pagination, extract just the part after /services/data/v57.0/
                 $query = null;
 
-                if ( ! empty($body->nextRecordsUrl)) {
-                    // Remove the /services/data/vXX.X/ prefix
-                    $query = preg_replace('|^/services/data/v[0-9.]+/|', '', $body->nextRecordsUrl);
+                // only follow a relative query path on this instance. A full URL would be requested
+                // as-is, with the bearer token attached.
+                if ( ! empty($body->nextRecordsUrl) && preg_match('|\A/services/data/v[0-9.]+/(query/[A-Za-z0-9_-]+)\z|', (string)$body->nextRecordsUrl, $match)) {
+                    $query = $match[1];
                 }
 
             } while ($query);

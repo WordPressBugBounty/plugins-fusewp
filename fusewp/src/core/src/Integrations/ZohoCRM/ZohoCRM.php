@@ -143,6 +143,16 @@ class ZohoCRM extends AbstractIntegration
         return $this->adminSettingsPageInstance->connection_settings();
     }
 
+    /**
+     * Its lists are fixed (Contacts, Leads): the signed-in user instead.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->apiRequest('users?type=CurrentUser');
+
+        return true;
+    }
+
     public function get_email_list()
     {
         return [

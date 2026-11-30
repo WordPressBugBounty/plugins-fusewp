@@ -80,7 +80,7 @@ class BentoNow extends AbstractIntegration
                 '</a>'
             )
         );
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_bentonow_save_settings" value="%s"></form>',
             esc_html__('Save Changes', 'fusewp'));
 
@@ -97,6 +97,16 @@ class BentoNow extends AbstractIntegration
                    ! empty(fusewpVar($settings, 'secret_key')) &&
                    ! empty(fusewpVar($settings, 'site_uuid'));
         });
+    }
+
+    /**
+     * The site's tags (GET /fetch/tags): Bento has no account endpoint. Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->make_request('fetch/tags');
+
+        return true;
     }
 
     /**

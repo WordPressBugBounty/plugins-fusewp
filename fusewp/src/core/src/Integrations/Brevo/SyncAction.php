@@ -149,7 +149,7 @@ class SyncAction extends AbstractSyncAction
                 unset($parameters['updateEnabled']);
                 // https://developers.brevo.com/reference/updatecontact
                 $parameters['attributes']['EMAIL'] = $email_address;
-                $response                          = $this->brevoInstance->apiClass()->make_request("contacts/$old_email_address", $parameters, 'put');
+                $response                          = $this->brevoInstance->apiClass()->make_request("contacts/" . rawurlencode($old_email_address), $parameters, 'put');
 
                 if (fusewp_is_http_code_success($response['status'])) {
                     $this->add_contact_to_list(intval($list_id), $email_address);
@@ -260,7 +260,7 @@ class SyncAction extends AbstractSyncAction
 
             try {
 
-                $response = $this->brevoInstance->apiClass()->make_request("contacts/$email_address");
+                $response = $this->brevoInstance->apiClass()->make_request("contacts/" . rawurlencode($email_address));
 
                 return $response['body']->id ?? false;
 

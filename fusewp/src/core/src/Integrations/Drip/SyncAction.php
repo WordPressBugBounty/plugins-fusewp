@@ -138,7 +138,7 @@ class SyncAction extends AbstractSyncAction
     {
         try {
 
-            $response = $this->dripInstance->apiClass()->make_request("subscribers/$email_address/tags/$list_id", [], 'delete');
+            $response = $this->dripInstance->apiClass()->make_request("subscribers/" . rawurlencode($email_address) . "/tags/" . rawurlencode($list_id), [], 'delete');
 
             return fusewp_is_http_code_success($response['status_code']);
 

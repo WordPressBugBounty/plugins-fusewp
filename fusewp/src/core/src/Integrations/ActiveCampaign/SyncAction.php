@@ -308,8 +308,10 @@ class SyncAction extends AbstractSyncAction
 
             $response = $this->activecampaignInstance->apiClass()->make_request('contacts', ['email' => $email_address]);
 
-            if (isset($response['body']->contacts[0]->id)) {
-                return $response['body']->contacts[0]->id;
+            $contact = fusewp_find_record_by_email($response['body']->contacts ?? [], $email_address);
+
+            if (isset($contact->id)) {
+                return $contact->id;
             }
 
         } catch (\Exception $e) {

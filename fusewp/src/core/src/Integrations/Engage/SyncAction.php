@@ -100,8 +100,10 @@ class SyncAction extends AbstractSyncAction
 
             $response = $this->engageInstance->apiClass()->make_request('users', ['email' => $email]);
 
-            if ( ! empty($response['body']['data'][0]['uid'])) {
-                return $response['body']['data'][0]['uid'];
+            $user = fusewp_find_record_by_email($response['body']['data'] ?? [], $email);
+
+            if ( ! empty($user['uid'])) {
+                return $user['uid'];
             }
 
         } catch (\Exception $e) {

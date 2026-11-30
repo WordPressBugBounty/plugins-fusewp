@@ -86,11 +86,21 @@ class OrttoCRM extends AbstractIntegration
             )
         );
 
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_orttocrm_save_settings" value="%s"></form>',
             esc_html__('Save Changes', 'fusewp'));
 
         return $html;
+    }
+
+    /**
+     * It has no lists: one organization (throws on an error).
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->post('organizations/get', ['limit' => 1, 'offset' => 0]);
+
+        return true;
     }
 
     public function get_email_list()

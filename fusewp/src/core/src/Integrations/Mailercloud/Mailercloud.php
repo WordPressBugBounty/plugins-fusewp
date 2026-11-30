@@ -144,10 +144,20 @@ class Mailercloud extends AbstractIntegration
                 '<a target="_blank" href="https://app.mailercloud.com/account/api-integrations">',
                 '</a>')
         );
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_mailercloud_save_settings" value="%s"></form>', esc_html__('Save Changes', 'fusewp'));
 
         return $html;
+    }
+
+    /**
+     * The account's plan (GET /v1/client/plan). Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->get('client/plan');
+
+        return true;
     }
 
     public function get_email_list()

@@ -304,7 +304,9 @@ class SyncAction extends AbstractSyncAction
             $response = $this->getResponseInstance->apiClass()->make_request('contacts', ['query[email]' => $email]);
 
             if (is_array($response['body']) && ! empty($response['body'])) {
-                return $response['body'][0]['contactId'];
+                $contact = fusewp_find_record_by_email($response['body'], $email);
+
+                return $contact['contactId'] ?? false;
             }
 
         } catch (\Exception $e) {

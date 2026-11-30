@@ -57,10 +57,20 @@ class Omnisend extends AbstractIntegration
             '<a target="_blank" href="https://app.omnisend.com/integrations/api-keys">',
             '</a>')
         );
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_omnisend_save_settings" value="%s"></form>', esc_html__('Save Changes', 'fusewp'));
 
         return $html;
+    }
+
+    /**
+     * It has no lists: a contact lookup (throws on an error).
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->make_request('contacts', ['limit' => 1]);
+
+        return true;
     }
 
     public function get_email_list()

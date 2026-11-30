@@ -63,7 +63,41 @@ class OptinConsent
 
         if ( ! is_email($email)) return false;
 
-        if (self::has($email)) {
+        // a row is bound to an account only for that account's own email. A checkout's billing
+        // email can be anyone's: binding it to the buyer (or to whoever owns the address) would
+        // put another person's consent, email and IP under that account.
+        $user_id = absint($user_id);
+        if ($user_id && ( ! ($user = get_userdata($user_id)) || self::normalize($user->user_email) !== $email)) {
+            $user_id = 0;
+        }
+
+        $existing = self::get($email);
+
+        // a form row only stands for form syncs (see OptinGate). When the same address later
+        // consents through a checkout, registration or other checkpoint, that consent replaces it.
+        if ( ! empty($existing) && in_array($existing['source'], OptinCheckbox::FORM_SOURCES, true) && ! in_array(sanitize_key($source), OptinCheckbox::FORM_SOURCES, true)) {
+
+            $wpdb->update(
+                self::table(),
+                [
+                    'user_id'      => absint($user_id),
+                    'source'       => sanitize_key($source),
+                    'ip_address'   => wp_doing_cron() ? '' : (string)fusewp_get_ip_address(),
+                    'consented_at' => current_time('mysql', true)
+                ],
+                ['id' => $existing['id']],
+                ['%d', '%s', '%s', '%s'],
+                ['%d']
+            );
+
+            self::$cache = [];
+
+            do_action('fusewp_optin_consent_recorded', $email, $source, $user_id);
+
+            return true;
+        }
+
+        if ( ! empty($existing)) {
 
             if ($user_id) {
                 $wpdb->query($wpdb->prepare(
@@ -87,7 +121,8 @@ class OptinConsent
 
         if (false === $inserted) return false;
 
-        self::$cache[$email] = true;
+        // lookups may be cached per ignored-source set; drop them all.
+        self::$cache = [];
 
         do_action('fusewp_optin_consent_recorded', $email, $source, $user_id);
 
@@ -96,13 +131,25 @@ class OptinConsent
 
     /**
      * @param string $email
-     * @param int $user_id also checks the user's current address, in case it changed since
+     * @param int $user_id also checks the user's current account address
+     * @param string[] $ignore_sources rows recorded by these sources don't count
      *
      * @return bool
      */
-    public static function has($email, $user_id = 0)
+    public static function has($email, $user_id = 0, $ignore_sources = [])
     {
         global $wpdb;
+
+        $table = self::table();
+
+        $ignore_sources = array_values(array_filter(array_map('sanitize_key', (array)$ignore_sources)));
+
+        $source_clause = '';
+        if ( ! empty($ignore_sources)) {
+            $source_clause = ' AND source NOT IN (' . implode(',', array_fill(0, count($ignore_sources), '%s')) . ')';
+        }
+
+        $cache_suffix = empty($ignore_sources) ? '' : '|' . md5(implode(',', $ignore_sources));
 
         $emails = array_filter([self::normalize($email)]);
 
@@ -112,23 +159,20 @@ class OptinConsent
 
         foreach (array_unique($emails) as $address) {
 
-            if ( ! isset(self::$cache[$address])) {
-                self::$cache[$address] = (bool)$wpdb->get_var(
-                    $wpdb->prepare("SELECT id FROM " . self::table() . " WHERE email = %s", $address)
+            $cache_key = $address . $cache_suffix;
+
+            if ( ! isset(self::$cache[$cache_key])) {
+                self::$cache[$cache_key] = (bool)$wpdb->get_var(
+                    $wpdb->prepare("SELECT id FROM $table WHERE email = %s" . $source_clause, array_merge([$address], $ignore_sources))
                 );
             }
 
-            if (self::$cache[$address]) return true;
+            if (self::$cache[$cache_key]) return true;
         }
 
-        // consent given under another address by the same account, eg. a billing email
-        // that differs from the account email, or an account email changed since.
-        if ($user_id) {
-            return (bool)$wpdb->get_var(
-                $wpdb->prepare("SELECT id FROM " . self::table() . " WHERE user_id = %d LIMIT 1", absint($user_id))
-            );
-        }
-
+        // consent is bound to the address it was given for. A row recorded under another address
+        // of the same account doesn't count: some account forms change the email without
+        // confirming it, which would let an account carry its own consent onto someone else's address.
         return false;
     }
 
@@ -176,9 +220,10 @@ class OptinConsent
         $removed = 0;
 
         foreach (self::get_all($email) as $row) {
-            unset(self::$cache[$row['email']]);
             $removed += (int)$wpdb->delete(self::table(), ['id' => $row['id']], ['%d']);
         }
+
+        self::$cache = [];
 
         do_action('fusewp_optin_consent_withdrawn', $email);
 
@@ -193,7 +238,11 @@ class OptinConsent
 
                 $data = [];
 
-                foreach (self::get_all($email) as $row) {
+                // only the requester's own address: rows bound to their account by an older
+                // version can hold someone else's email and IP.
+                $row = self::get($email);
+
+                foreach (array_filter([$row]) as $row) {
                     $data[] = [
                         'group_id'    => 'fusewp-optin-consent',
                         'group_label' => esc_html__('Newsletter Opt-in Consent', 'fusewp'),

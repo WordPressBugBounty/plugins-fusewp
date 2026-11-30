@@ -78,7 +78,7 @@ class Beehiiv extends AbstractIntegration
                 '</a>'
             )
         );
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_beehiiv_save_settings" value="%s"></form>', esc_html__('Save Changes', 'fusewp'));
 
         return $html;
@@ -108,6 +108,16 @@ class Beehiiv extends AbstractIntegration
                 exit;
             }
         }
+    }
+
+    /**
+     * The publication (GET /v2/publications/{id}): also proves its id. Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->make_request('publications/{publicationId}');
+
+        return true;
     }
 
     /**

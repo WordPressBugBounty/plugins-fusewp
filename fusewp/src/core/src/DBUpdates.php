@@ -6,7 +6,7 @@ class DBUpdates
 {
     public static $instance;
 
-    const DB_VER = 2;
+    const DB_VER = 3;
 
     public function init_options()
     {
@@ -82,6 +82,37 @@ class DBUpdates
         require_once \ABSPATH . 'wp-admin/includes/upgrade.php';
         $wpdb->hide_errors();
         \dbDelta(Optin\OptinConsent::create_table_sql($wpdb->get_charset_collate()));
+    }
+
+    /**
+     * The queue's jobs get their sync rule as an indexed column (bulk sync), so a rule's jobs are counted or
+     * removed without reading each job. Jobs already queued get it from their "ru".
+     */
+    public function update_routine_3()
+    {
+        global $wpdb;
+        $table = Core::queue_db_table();
+        $wpdb->hide_errors();
+
+        if ( ! $wpdb->get_var("SHOW COLUMNS FROM $table LIKE 'rule_id'")) {
+            $wpdb->query("ALTER TABLE $table ADD COLUMN rule_id bigint(20) unsigned NOT NULL DEFAULT 0, ADD KEY rule_id (rule_id)");
+        }
+
+        $wpdb->query(
+            $wpdb->prepare(
+                "UPDATE $table SET rule_id = CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(job, %s, -1), ';', 1) AS UNSIGNED) WHERE rule_id = 0 AND job LIKE %s",
+                's:2:"ru";i:',
+                '%' . $wpdb->esc_like('s:2:"ru";i:') . '%'
+            )
+        );
+
+        // bulk-sync jobs queued before they carried their rule stay counted by the text match, while any are left.
+        if ($wpdb->get_var("SELECT id FROM $table WHERE rule_id = 0 AND job LIKE '%fwp_bulk_syncing%' LIMIT 1")) {
+            update_option(\FuseWP\Core\Admin\BulkSyncHandler::LEGACY_JOBS, 1, false);
+        }
+
+        // the column was checked before this ran in this request: check again.
+        \FuseWP\Core\Admin\BulkSyncHandler::reset_rule_column();
     }
 
     public static function get_instance()

@@ -136,6 +136,16 @@ class HighLevel extends AbstractIntegration
         return $this->adminSettingsPageInstance->connection_settings();
     }
 
+    /**
+     * The location's tags (GET /locations/{id}/tags). Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->make_request('locations/{locationId}/tags');
+
+        return true;
+    }
+
     /** we are using tags as email list for segmentation */
     public function get_email_list()
     {

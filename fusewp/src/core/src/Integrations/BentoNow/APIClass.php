@@ -68,7 +68,7 @@ class APIClass
 
         // Add query parameters (including site_uuid)
         if ( ! empty($args) && in_array($method, ['get', 'delete'])) {
-            $url = add_query_arg($args, $url);
+            $url = add_query_arg(urlencode_deep($args), $url);
         } elseif ($method === 'post' || $method === 'put') {
             // For POST/PUT, site_uuid goes in query string
             $url = add_query_arg(['site_uuid' => $this->site_uuid], $url);

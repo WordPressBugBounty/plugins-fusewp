@@ -42,7 +42,8 @@ class RegisterScripts
             'nonce'                            => wp_create_nonce('fusewp_csrf'),
             'sync_page_no_source_message'      => esc_html__('No source has been selected. Add one before you can set up sync destination.', 'fusewp'),
             'sync_page_no_destination_message' => sprintf(esc_html__('No destination added. Click the %s+ Add Destination%s button to add one.', 'fusewp'), '<strong>', '</strong>'),
-            'bulk_sync_confirm_message'        => esc_html__('Are you sure you want to bulk-sync existing users? This might take some time depending on the number of your website users.', 'fusewp')
+            'bulk_sync_confirm_message'        => esc_html__('Are you sure you want to bulk-sync existing users? This might take some time depending on the number of your website users.', 'fusewp'),
+            'cancel_bulk_sync_confirm_message' => esc_html__('Cancel this rule\'s bulk sync? Records not yet synced will be skipped.', 'fusewp')
         ];
 
         wp_localize_script('fusewp-admin-scripts', 'fusewp_obj', apply_filters('fusewp_admin_js_localize_args', $l10n_args));

@@ -112,6 +112,14 @@ class SyncList extends \WP_List_Table
         );
     }
 
+    public static function cancel_bulk_sync_url($rule_id)
+    {
+        return wp_nonce_url(
+            add_query_arg(['fusewp_sync_action' => 'cancel_bulk_sync', 'id' => absint($rule_id)], FUSEWP_SYNC_SETTINGS_PAGE),
+            'fusewp_sync_rule_cancel_bulk_sync'
+        );
+    }
+
     public function no_items()
     {
         ?>
@@ -203,6 +211,33 @@ class SyncList extends \WP_List_Table
 
         $name = '<strong><a href="' . esc_attr($edit_url) . '">' . esc_html($source) . '</a></strong>';
 
+        // its bulk sync: running (no second one), or when it last ran.
+        $state   = \FuseWP\Core\Admin\BulkSyncHandler::rule_state($rule_id);
+        $pending = $state && ! $state['finished'] ? \FuseWP\Core\Admin\BulkSyncHandler::pending_for_rule($rule_id) : 0;
+        $format  = get_option('date_format') . ' ' . get_option('time_format');
+
+        if ($pending > 0) {
+            unset($actions['bulk-sync']);
+            $actions = array_merge(['edit' => $actions['edit']], [
+                'cancel-bulk-sync' => sprintf("<a class='fusewp-confirm-cancel-bulk-sync' href='%s'>%s</a>", esc_url(self::cancel_bulk_sync_url($rule_id)), esc_html__('Cancel Bulk Sync', 'fusewp'))
+            ], $actions);
+            /* translators: 1: records left, 2: records in all */
+            $name .= '<p class="description">' . esc_html(sprintf(__('Bulk sync running: %1$s of %2$s records left.', 'fusewp'), number_format_i18n($pending), number_format_i18n($state ? $state['total'] : $pending))) . '</p>';
+        } elseif ($state) {
+            // finished when its last record was handled; else (stopped, cleared) when it started.
+            $name .= '<p class="description">' . esc_html(sprintf(
+                ! empty($state['cancelled'])
+                    /* translators: 1: date and time, 2: number of records */
+                    ? _n('Last bulk sync: cancelled %1$s, %2$s record.', 'Last bulk sync: cancelled %1$s, %2$s records.', $state['total'], 'fusewp')
+                    : ($state['finished']
+                    /* translators: 1: date and time, 2: number of records */
+                    ? _n('Last bulk sync: finished %1$s, %2$s record.', 'Last bulk sync: finished %1$s, %2$s records.', $state['total'], 'fusewp')
+                    /* translators: 1: date and time, 2: number of records */
+                    : _n('Last bulk sync: started %1$s, %2$s record.', 'Last bulk sync: started %1$s, %2$s records.', $state['total'], 'fusewp')),
+                wp_date($format, $state['finished'] ?: $state['started']),
+                number_format_i18n($state['total'])
+            )) . '</p>';
+        }
 
         return $name . $this->row_actions($actions);
     }
@@ -244,9 +279,9 @@ class SyncList extends \WP_List_Table
                     if ( ! empty($destination_args['destination_item'])) {
                         $destinations .= sprintf(
                             '<p><strong>%s:</strong> %s %s</p>',
-                            is_object($source_obj) && method_exists($source_obj, 'get_destination_items') ? fusewpVar($source_obj->get_destination_items(), $destination_args['destination_item'], '') : '',
-                            fusewpVarObj($integration, 'title', ''),
-                            ! empty($destination_email_list) ? '(' . $destination_email_list . ')' : ''
+                            esc_html(is_object($source_obj) && method_exists($source_obj, 'get_destination_items') ? fusewpVar($source_obj->get_destination_items(), $destination_args['destination_item'], '') : ''),
+                            esc_html(fusewpVarObj($integration, 'title', '')),
+                            ! empty($destination_email_list) ? '(' . esc_html($destination_email_list) . ')' : ''
                         );
                     }
                 }

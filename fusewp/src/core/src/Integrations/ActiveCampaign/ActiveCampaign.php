@@ -157,10 +157,20 @@ class ActiveCampaign extends AbstractIntegration
             '<a target="_blank" href="https://www.activecampaign.com/login/">',
             '</a>')
         );
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_activecampaign_save_settings" value="%s"></form>', esc_html__('Save Changes', 'fusewp'));
 
         return $html;
+    }
+
+    /**
+     * Its API answers an error without throwing: the status says.
+     */
+    public function check_connection()
+    {
+        $response = $this->apiClass()->make_request('users/me');
+
+        return fusewp_is_http_code_success($response['status']) ? true : $this->connection_error($response['status'], $response['body']);
     }
 
     public function get_email_list()

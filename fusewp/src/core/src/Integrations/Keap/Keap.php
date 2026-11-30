@@ -314,6 +314,16 @@ class Keap extends AbstractIntegration
         return $this->adminSettingsPageInstance->connection_settings();
     }
 
+    /**
+     * One tag (GET /tags). Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->apiRequest('tags?limit=1');
+
+        return true;
+    }
+
     public function get_email_list()
     {
         try {

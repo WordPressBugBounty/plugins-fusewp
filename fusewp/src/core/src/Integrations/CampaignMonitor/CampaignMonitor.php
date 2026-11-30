@@ -107,6 +107,16 @@ class CampaignMonitor extends AbstractIntegration
         return $this->adminSettingsPageInstance->connection_settings();
     }
 
+    /**
+     * The server date (GET /systemdate.json): needs only a valid token. Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->apiRequest('systemdate.json');
+
+        return true;
+    }
+
     public function get_email_list()
     {
         try {

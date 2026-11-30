@@ -204,7 +204,7 @@ class SyncAction extends AbstractSyncAction
 
             try {
 
-                $response = $this->senderInstance->apiClass()->make_request("subscribers/{$email}");
+                $response = $this->senderInstance->apiClass()->make_request("subscribers/" . rawurlencode($email));
 
                 return $response['body']->data;
 

@@ -191,35 +191,20 @@ class Zoho extends OAuth2
 
             /** @see https://www.zoho.com/accounts/protocol/oauth/multi-dc.html */
             /** @see https://www.zoho.com/crm/developer/docs/api/v2/refresh.html */
-            switch ($_GET['location']) {
-                case 'eu':
-                    $accessTokenUrl = 'https://accounts.zoho.eu/oauth/v2/token';
-                    break;
-                case 'au':
-                    $accessTokenUrl = 'https://accounts.zoho.com.au/oauth/v2/token';
-                    break;
-                case 'in':
-                    $accessTokenUrl = 'https://accounts.zoho.in/oauth/v2/token';
-                    break;
-                case 'cn':
-                    $accessTokenUrl = 'https://accounts.zoho.com.cn/oauth/v2/token';
-                    break;
-                case 'jp':
-                    $accessTokenUrl = 'https://accounts.zoho.jp/oauth/v2/token';
-                    break;
-                case 'uk':
-                    $accessTokenUrl = 'https://accounts.zoho.uk/oauth/v2/token';
-                    break;
-                case 'ca':
-                    $accessTokenUrl = 'https://accounts.zohocloud.ca/oauth/v2/token';
-                    break;
-                case 'sa':
-                    $accessTokenUrl = 'https://accounts.zoho.sa/oauth/v2/token';
-                    break;
-                default:
-                    $accessTokenUrl = 'https://accounts.zoho.com/oauth/v2/token';
-                    break;
-            }
+            $accessTokenUrl = match ($_GET['location']) {
+                'eu' => 'https://accounts.zoho.eu/oauth/v2/token',
+                'inec' => 'https://accounts.zohohq.in/oauth/v2/token',
+                'ae' => 'https://accounts.zoho.ae/oauth/v2/token',
+                'au' => 'https://accounts.zoho.com.au/oauth/v2/token',
+                'sg' => 'https://accounts.zoho.sg/oauth/v2/token',
+                'in' => 'https://accounts.zoho.in/oauth/v2/token',
+                'cn' => 'https://accounts.zoho.com.cn/oauth/v2/token',
+                'jp' => 'https://accounts.zoho.jp/oauth/v2/token',
+                'uk' => 'https://accounts.zoho.uk/oauth/v2/token',
+                'ca' => 'https://accounts.zohocloud.ca/oauth/v2/token',
+                'sa' => 'https://accounts.zoho.sa/oauth/v2/token',
+                default => 'https://accounts.zoho.com/oauth/v2/token',
+            };
         }
 
         $this->tokenRefreshParameters = ! empty($parameters)

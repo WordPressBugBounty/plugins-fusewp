@@ -38,7 +38,12 @@ class OptinGate
         $source_id = fusewpVar($item, 'source_id', '');
         $email     = fusewpVar($item, 'email_address', '');
         $entity    = fusewpVar($item, 'mappingUserDataEntity');
-        $user_id   = $this->user_id($entity, $email);
+        $is_form   = self::is_form_source($source_id);
+
+        // a form's email is typed by whoever submits it. Only the submitter's own account stands
+        // behind it, and only when the typed address is that account's email; never the account
+        // that happens to own the typed address, nor the submitter's account for another address.
+        $user_id = $is_form ? $this->form_owner_id($entity, $email) : $this->user_id($entity, $email);
 
         $form_consent = self::form_consent_value($item);
 
@@ -60,7 +65,11 @@ class OptinGate
         // bulk-sync requests carry no such POST field.
         $ticked_now = ! wp_doing_cron() && OptinCheckbox::is_ticked_for_source($source_id);
 
-        $has_consent = $ticked_now || OptinConsent::has($email, $user_id) || $this->is_grandfathered($user_id);
+        // a form's consent field can be ticked by anyone for any address, so its rows only
+        // stand for form syncs, not for the account, checkout or LMS syncs of that address.
+        $ignore_sources = $is_form ? [] : OptinCheckbox::FORM_SOURCES;
+
+        $has_consent = $ticked_now || OptinConsent::has($email, $user_id, $ignore_sources) || $this->is_grandfathered($user_id);
 
         $has_consent = apply_filters('fusewp_optin_has_consent', $has_consent, $item, $user_id);
 
@@ -83,6 +92,23 @@ class OptinGate
         $user = $email ? get_user_by('email', $email) : false;
 
         return $user ? $user->ID : 0;
+    }
+
+    public static function is_form_source($source_id)
+    {
+        return in_array((string)$source_id, OptinCheckbox::FORM_SOURCES, true);
+    }
+
+    /**
+     * The submitter's user ID when the typed email is their own account email, else 0.
+     */
+    protected function form_owner_id($entity, $email)
+    {
+        $id = $entity instanceof MappingUserDataEntity ? absint($entity->get('user_id')) : 0;
+
+        if ( ! $id || ! ($user = get_userdata($id))) return 0;
+
+        return strcasecmp(trim((string)$user->user_email), trim((string)$email)) === 0 ? $id : 0;
     }
 
     protected function is_grandfathered($user_id)

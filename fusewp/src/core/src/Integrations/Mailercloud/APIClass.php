@@ -41,7 +41,7 @@ class APIClass
         }
 
         if (strtolower($method) == 'get' && ! empty($args)) {
-            $url = add_query_arg($args, $url);
+            $url = add_query_arg(urlencode_deep($args), $url);
         }
 
         $response = wp_remote_request($url, $wp_args);

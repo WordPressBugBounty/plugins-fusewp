@@ -230,6 +230,9 @@ function fusewp_log_error($integration_id, $error)
             '%s'
         ]
     );
+
+    // eg. ConnectionHealth, listening while it checks an integration.
+    do_action('fusewp_error_logged', $integration_id, $error);
 }
 
 function fusewp_delete_error_log($log_id)
@@ -340,11 +343,16 @@ function fusewp_sync_delete_rule($rule_id)
 {
     global $wpdb;
 
-    return $wpdb->delete(
+    $result = $wpdb->delete(
         Core::sync_rule_db_table(),
         ['id' => $rule_id],
         ['%d']
     );
+
+    // its last bulk sync, so a rule given this id later doesn't show it.
+    if ($result) delete_option(\FuseWP\Core\Admin\BulkSyncHandler::RULES . absint($rule_id));
+
+    return $result;
 }
 
 /**
@@ -569,6 +577,34 @@ function fusewp_is_http_code_success($code)
     $code = intval($code);
 
     return $code >= 200 && $code <= 299;
+}
+
+/**
+ * Return the first record in a provider search result whose email exactly matches the one searched.
+ *
+ * Provider searches can be fuzzy or decode the query differently, so the first hit is not
+ * necessarily the contact for this email. Acting on it could change another person's contact.
+ *
+ * @param array|object $records
+ * @param string $email
+ * @param string $field email property/key on each record
+ *
+ * @return array|object|false
+ */
+function fusewp_find_record_by_email($records, $email, $field = 'email')
+{
+    if (empty($records) || ! is_iterable($records) || ! is_string($email) || $email === '') return false;
+
+    foreach ($records as $record) {
+
+        $record_email = is_array($record) ? ($record[$field] ?? '') : ($record->$field ?? '');
+
+        if (is_string($record_email) && strcasecmp(trim($record_email), trim($email)) === 0) {
+            return $record;
+        }
+    }
+
+    return false;
 }
 
 /**

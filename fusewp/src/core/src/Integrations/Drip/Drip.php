@@ -70,10 +70,20 @@ class Drip extends AbstractIntegration
             '<p class="regular-text">%s</p>',
             __('Get your "account ID" from "General Info" settings.', 'fusewp')
         );
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_drip_save_settings" value="%s"></form>', esc_html__('Save Changes', 'fusewp'));
 
         return $html;
+    }
+
+    /**
+     * The account's tags (GET /v2/{account}/tags): also proves the account id. Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->make_request('tags');
+
+        return true;
     }
 
     /**

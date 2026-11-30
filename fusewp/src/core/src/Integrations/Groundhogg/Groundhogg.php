@@ -46,6 +46,14 @@ class Groundhogg extends AbstractIntegration
     }
 
     /**
+     * On this site: it works while Groundhogg is active (is_connected()).
+     */
+    public function check_connection()
+    {
+        return true;
+    }
+
+    /**
      * Get available tags as email lists
      */
     public function get_email_list()

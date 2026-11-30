@@ -115,6 +115,26 @@ class SyncAction extends AbstractSyncAction
     }
 
     /**
+     * Values are sent with USER_ENTERED so numbers and dates keep their type, which also makes
+     * Sheets evaluate a value that starts like a formula. Synced values are typed by site visitors,
+     * so such a value is stored as text instead (a leading apostrophe, which Sheets doesn't display).
+     *
+     * @param mixed $value
+     *
+     * @return mixed
+     */
+    public static function neutralize_formula($value)
+    {
+        if ( ! is_string($value) || $value === '' || is_numeric($value)) return $value;
+
+        if (in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            $value = "'" . $value;
+        }
+
+        return apply_filters('fusewp_google_sheet_neutralize_formula', $value);
+    }
+
+    /**
      * @param $list_id
      * @param $email_address
      * @param $mappingUserDataEntity
@@ -151,7 +171,7 @@ class SyncAction extends AbstractSyncAction
                 // https://stackoverflow.com/questions/3567180/how-to-increment-letters-like-numbers-in-php
                 $lastHeaderColumnAlphabetKey++;
 
-                $valueArray[] = $data;
+                $valueArray[] = self::neutralize_formula($data);
             }
 
             $properties = apply_filters(
@@ -164,8 +184,8 @@ class SyncAction extends AbstractSyncAction
 
             $response = $this->googleSheetInstance->apiClass()->apiRequest(
                 sprintf('%s/values/%s!A:%s:append?valueInputOption=USER_ENTERED',
-                    $list_id,
-                    $sheet_name,
+                    rawurlencode($list_id),
+                    rawurlencode($sheet_name),
                     $lastHeaderColumnAlphabetKey
                 ),
                 'POST',
@@ -218,7 +238,7 @@ class SyncAction extends AbstractSyncAction
                     ];
 
                     $this->googleSheetInstance->apiClass()->apiRequest(
-                        sprintf('%s/values/%s!A%d:%s%d?valueInputOption=USER_ENTERED', $list_id, $sheet_name, $row_index, $last_column, $row_index),
+                        sprintf('%s/values/%s!A%d:%s%d?valueInputOption=USER_ENTERED', rawurlencode($list_id), rawurlencode($sheet_name), $row_index, $last_column, $row_index),
                         'PUT',
                         $clear_properties,
                         ['Content-Type' => 'application/json']
@@ -266,7 +286,7 @@ class SyncAction extends AbstractSyncAction
 
             // Get all values from the sheet
             $response = $this->googleSheetInstance->apiClass()->apiRequest(
-                sprintf('%s/values/%s', $list_id, $sheet_name)
+                sprintf('%s/values/%s', rawurlencode($list_id), rawurlencode($sheet_name))
             );
 
             // Verify data structure

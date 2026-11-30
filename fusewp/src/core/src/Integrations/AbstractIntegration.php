@@ -81,6 +81,36 @@ abstract class AbstractIntegration implements IntegrationInterface
      */
     abstract public function get_sync_action();
 
+    /**
+     * A real request to the platform, read-only and cheap (an account, user or
+     * tags endpoint); each integration has its own. An error it logs, a
+     * WP_Error or an exception means it doesn't work (ConnectionHealth). By
+     * default (an integration added elsewhere): its lists, its cache cleared
+     * first (as "Clear cache" does) so they come from the platform.
+     *
+     * @return true|\WP_Error
+     */
+    public function check_connection()
+    {
+        delete_transient('fusewp_' . $this->id . '_email_list');
+
+        do_action('fusewp_cache_clearing_' . $this->id);
+
+        $this->get_email_list();
+
+        return true;
+    }
+
+    /**
+     * A failed request as a connection error: "HTTP 401: <what the platform said>".
+     */
+    protected function connection_error($status, $body)
+    {
+        $said = is_scalar($body) ? (string)$body : wp_json_encode($body);
+
+        return new \WP_Error('fusewp_connection', sprintf('HTTP %d: %s', (int)$status, mb_substr(wp_strip_all_tags($said), 0, 250)));
+    }
+
     public function set_bulk_sync_throttle_seconds($seconds)
     {
         return $seconds;

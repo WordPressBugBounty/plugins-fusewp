@@ -122,10 +122,20 @@ class MailerLite extends AbstractIntegration
             '<a target="_blank" href="https://dashboard.mailerlite.com/integrations/api">',
             '</a>')
         );
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_mailerlite_save_settings" value="%s"></form>', esc_html__('Save Changes', 'fusewp'));
 
         return $html;
+    }
+
+    /**
+     * Its API answers an error without throwing: the status says.
+     */
+    public function check_connection()
+    {
+        $response = $this->apiClass()->make_request('groups', ['limit' => 1]);
+
+        return fusewp_is_http_code_success($response['status']) ? true : $this->connection_error($response['status'], $response['body']);
     }
 
     public function get_email_list()

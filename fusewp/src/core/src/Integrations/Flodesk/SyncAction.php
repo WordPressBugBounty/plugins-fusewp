@@ -190,7 +190,7 @@ class SyncAction extends AbstractSyncAction
     {
         try {
 
-            $response = $this->flodeskInstance->apiClass()->make_request("subscribers/$email_address/segments", ['segment_ids' => [$list_id]], 'delete');
+            $response = $this->flodeskInstance->apiClass()->make_request("subscribers/" . rawurlencode($email_address) . "/segments", ['segment_ids' => [$list_id]], 'delete');
 
             return fusewp_is_http_code_success($response['status_code']);
 

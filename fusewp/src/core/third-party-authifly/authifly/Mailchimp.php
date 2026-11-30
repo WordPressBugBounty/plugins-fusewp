@@ -50,6 +50,10 @@ class Mailchimp extends OAuth2
         $data_center = $this->config->get('dc');
 
         if ( ! empty($data_center)) {
+            if ( ! preg_match('/\A[a-z]{2}\d{1,3}\z/i', (string)$data_center)) {
+                throw new InvalidArgumentException('Invalid Mailchimp data center.');
+            }
+
             $this->apiBaseUrl = str_replace('<dc>', $data_center, $this->apiBaseUrl);
         }
 

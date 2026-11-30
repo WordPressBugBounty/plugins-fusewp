@@ -147,6 +147,16 @@ class HubSpot extends AbstractIntegration
         return $this->adminSettingsPageInstance->connection_settings();
     }
 
+    /**
+     * The account's details (GET /account-info/v3/details): no extra scope. Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->apiRequest('account-info/v3/details');
+
+        return true;
+    }
+
     public function get_email_list()
     {
         $lists = get_transient('fusewp_hubspot_v3api_email_list');

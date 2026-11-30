@@ -45,7 +45,7 @@ class AdminSettingsPage extends AbstractOauthAdminSettingsPage
         $output = '<select name="fusewp-campaign-monitor-client">';
 
         foreach ($clients as $key => $name) {
-            $output .= sprintf('<option value="%s"%s>%s</option>', $key, selected($key, $saved_client_id, false), $name);
+            $output .= sprintf('<option value="%s"%s>%s</option>', esc_attr($key), selected($key, $saved_client_id, false), $key === '' ? $name : esc_html($name));
         }
 
         $output .= '</select>';
@@ -66,7 +66,7 @@ class AdminSettingsPage extends AbstractOauthAdminSettingsPage
 
         if ($this->integrationInstance->is_connected()) {
             if ( ! empty($account_name)) {
-                $html .= sprintf('<p><strong>%s: %s</strong></p>', esc_html__('Connected to', 'fusewp'), $account_name);
+                $html .= sprintf('<p><strong>%s: %s</strong></p>', esc_html__('Connected to', 'fusewp'), esc_html($account_name));
             } else {
                 $html .= sprintf('<p><strong>%s</strong></p>', esc_html__('Connection Successful', 'fusewp'));
             }
@@ -77,7 +77,7 @@ class AdminSettingsPage extends AbstractOauthAdminSettingsPage
         if ($this->integrationInstance->is_connected()) {
             $html .= sprintf('<p><a class="fusewp-confirm-delete" href="%s">%s</a></p>', $this->integrationInstance->get_disconnect_url(), esc_html__('Disconnect', 'fusewp'));
             $html .= sprintf('<form method="post"><p>%s</p>', $this->client_id_select_dropdown());
-            $html .= wp_nonce_field('fusewp_save_integration_settings');
+            $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
             $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_campaign_monitor_save_settings" value="%s"></form>', esc_html__('Save Changes', 'fusewp'));
         }
 

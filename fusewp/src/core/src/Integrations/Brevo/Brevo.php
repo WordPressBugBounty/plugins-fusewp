@@ -130,10 +130,20 @@ class Brevo extends AbstractIntegration
             '<a target="_blank" href="https://app.brevo.com/settings/keys/api">',
             '</a>')
         );
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_brevo_save_settings" value="%s"></form>', esc_html__('Save Changes', 'fusewp'));
 
         return $html;
+    }
+
+    /**
+     * The account (GET /account). Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->make_request('account');
+
+        return true;
     }
 
     public function get_email_list()
@@ -163,8 +173,8 @@ class Brevo extends AbstractIntegration
 
                     $offset += $limit;
                 } else {
+                    // a 2xx answer with no lists: none (left). Errors throw (APIClass::make_request()).
                     $loop = false;
-                    fusewp_log_error($this->id, __METHOD__ . ':' . is_string($response['body']) ? $response : wp_json_encode($response['body']));
                 }
             }
 

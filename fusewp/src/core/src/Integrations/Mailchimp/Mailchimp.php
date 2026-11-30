@@ -125,6 +125,16 @@ class Mailchimp extends AbstractIntegration
         return $this->adminSettingsPageInstance->connection_settings();
     }
 
+    /**
+     * The account's ping (GET /ping). Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->apiRequest('/ping');
+
+        return true;
+    }
+
     public function get_email_list()
     {
         $bucket = [];

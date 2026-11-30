@@ -133,6 +133,7 @@ class Base
         AjaxHandler::get_instance();
         RegisterScripts::get_instance();
         BulkSyncHandler::get_instance();
+        \FuseWP\Core\Integrations\ConnectionHealth::init();
 
         // Integrations
         Mailchimp\Mailchimp::get_instance();

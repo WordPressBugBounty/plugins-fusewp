@@ -96,7 +96,9 @@ class PaymentCheckpoints
 
             if ( ! $id) return $has_consent;
 
-            if (OptinGate::is_truthy(give_get_meta($id, self::META, true))) return true;
+            // the tick counts once the donation is paid, so an unpaid one made with someone
+            // else's email can't pass the gate for them.
+            if (OptinGate::is_truthy(give_get_meta($id, self::META, true)) && in_array(get_post_status($id), ['publish', 'give_subscription'], true)) return true;
 
             // a pending post has no GMT date yet: get_post_timestamp() falls back to its local date.
             $date = (int)get_post_timestamp($id);
@@ -107,7 +109,7 @@ class PaymentCheckpoints
 
             if ( ! $id) return $has_consent;
 
-            if (OptinGate::is_truthy(get_post_meta($id, self::META, true))) return true;
+            if (OptinGate::is_truthy(get_post_meta($id, self::META, true)) && self::is_wte_booking_paid($id)) return true;
 
             // a pending post has no GMT date yet: get_post_timestamp() falls back to its local date.
             $date = (int)get_post_timestamp($id);
@@ -209,9 +211,7 @@ class PaymentCheckpoints
 
             if ('wp_travel_engine_booking_payment_status' !== $meta_key) return;
 
-            $paid_statuses = function_exists('wptravelengine_success_payment_status') ? array_keys((array)wptravelengine_success_payment_status()) : ['completed'];
-
-            if ( ! in_array((string)$value, $paid_statuses, true)) return;
+            if ( ! in_array((string)$value, self::wte_paid_statuses(), true)) return;
             if ('booking' !== get_post_type($booking_id) || ! OptinGate::is_truthy(get_post_meta($booking_id, self::META, true))) return;
             if ( ! function_exists('wptravelengine_get_booking')) return;
 
@@ -224,6 +224,16 @@ class PaymentCheckpoints
 
         add_action('added_post_meta', $paid, 10, 4);
         add_action('updated_post_meta', $paid, 10, 4);
+    }
+
+    protected static function wte_paid_statuses()
+    {
+        return function_exists('wptravelengine_success_payment_status') ? array_keys((array)wptravelengine_success_payment_status()) : ['completed'];
+    }
+
+    protected static function is_wte_booking_paid($booking_id)
+    {
+        return in_array((string)get_post_meta($booking_id, 'wp_travel_engine_booking_payment_status', true), self::wte_paid_statuses(), true);
     }
 
     /**

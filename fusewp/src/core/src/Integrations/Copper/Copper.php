@@ -157,6 +157,16 @@ class Copper extends AbstractIntegration
         return $this->adminSettingsPageInstance->connection_settings();
     }
 
+    /**
+     * Its lists are fixed (People, Leads): the account instead.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->apiRequest('account');
+
+        return true;
+    }
+
     public function get_email_list()
     {
         return [

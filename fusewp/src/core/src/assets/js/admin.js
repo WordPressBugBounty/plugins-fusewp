@@ -100,6 +100,14 @@
             }
         });
 
+        // confirm before cancelling a bulk sync
+        $('.fusewp-confirm-cancel-bulk-sync').on('click', function (e) {
+            e.preventDefault();
+            if (confirm(fusewp_obj.cancel_bulk_sync_confirm_message)) {
+                window.location.href = $(this).attr('href');
+            }
+        });
+
         $('.wp-csa-select2, .fusewp-field-select2').select2();
 
         if (typeof postboxes !== 'undefined' && /fusewp/.test(pagenow)) {

@@ -41,11 +41,11 @@ class APIClass
                 $wp_args['body']                    = json_encode($args);
                 break;
             case 'get':
-                $url = add_query_arg($args, $url);
+                $url = add_query_arg(urlencode_deep($args), $url);
                 break;
         }
 
-        $response = wp_remote_request($url, $wp_args);
+        $response = wp_safe_remote_request($url, $wp_args);
 
         if (is_wp_error($response)) {
             throw new \Exception($response->get_error_message());

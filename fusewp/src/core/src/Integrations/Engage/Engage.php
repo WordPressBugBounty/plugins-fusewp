@@ -73,7 +73,7 @@ class Engage extends AbstractIntegration
                 '</strong>'
             )
         );
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf(
             '<input type="submit" class="button-primary" name="fusewp_engage_save_settings" value="%s"></form>',
             esc_html__('Save Changes', 'fusewp')
@@ -91,6 +91,16 @@ class Engage extends AbstractIntegration
             return ! empty(fusewpVar($settings, 'public_key')) &&
                    ! empty(fusewpVar($settings, 'private_key'));
         });
+    }
+
+    /**
+     * One list (GET /v1/lists): Engage has no account endpoint. Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->make_request('lists', ['limit' => 1]);
+
+        return true;
     }
 
     /**

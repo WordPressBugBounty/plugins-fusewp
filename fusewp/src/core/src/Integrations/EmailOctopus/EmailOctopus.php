@@ -58,10 +58,20 @@ class EmailOctopus extends AbstractIntegration
             '<a target="_blank" href="https://emailoctopus.com/api-documentation/">',
             '</a>')
         );
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_emailoctopus_save_settings" value="%s"></form>', esc_html__('Save Changes', 'fusewp'));
 
         return $html;
+    }
+
+    /**
+     * Its lists, without taking an account with none for a broken one (throws on an error).
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->make_request('lists', ['limit' => 1]);
+
+        return true;
     }
 
     public function get_email_list()

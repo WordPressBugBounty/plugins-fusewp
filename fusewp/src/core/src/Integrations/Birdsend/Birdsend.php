@@ -55,6 +55,16 @@ class Birdsend extends AbstractIntegration
     }
 
     /**
+     * The account (GET /v1/account). Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->apiRequest('account');
+
+        return true;
+    }
+
+    /**
      * https://developer.birdsend.co/api-reference.html#list-tags
      * @return array
      */

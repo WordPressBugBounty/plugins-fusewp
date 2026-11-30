@@ -44,9 +44,13 @@ class AdminSettingsPage extends AbstractOauthAdminSettingsPage
             ]
         ];
 
-        $instance = new AuthiflySalesforce($config, null, new OAuthCredentialStorage());
+        // the constructor throws when the app credentials aren't saved yet; catch that too
+        // instead of a fatal error on the connect link.
+        $instance = null;
 
         try {
+            $instance = new AuthiflySalesforce($config, null, new OAuthCredentialStorage());
+
             $instance->authenticate();
 
             $access_token = $instance->getAccessToken();
@@ -65,7 +69,7 @@ class AdminSettingsPage extends AbstractOauthAdminSettingsPage
             fusewp_log_error($this->salesforceInstance->id, __METHOD__ . ':' . $e->getMessage());
         }
 
-        $instance->disconnect();
+        if ($instance) $instance->disconnect();
 
         wp_safe_redirect(FUSEWP_SETTINGS_GENERAL_SETTINGS_PAGE);
         exit;
@@ -78,13 +82,15 @@ class AdminSettingsPage extends AbstractOauthAdminSettingsPage
     {
         $html = '';
 
-        $guide = '<div style="font-weight: 500;line-height: 1.5;margin: 20px 0;">' . sprintf(esc_html__('An application must be created with Salesforce to get your API Key and App Secret. %sLearn more%s', 'fusewp'), '<a target="_blank" href="https://fusewp.com/article/connect-wordpress-with-salesforce/">', '</a>') . '</div>';
+        $guide = '<div style="font-weight: 500;line-height: 1.5;margin: 20px 0;">' . sprintf(esc_html__('An External Client App must be created in Salesforce to get your Consumer Key and Consumer Secret. %sLearn more%s', 'fusewp'), '<a target="_blank" rel="noopener noreferrer" href="https://fusewp.com/article/connect-wordpress-with-salesforce/">', '</a>') . '</div>';
         $guide .= '<ul>';
-        $guide .= '<li>' . esc_html__('In Salesforce, go to Setup -> App -> App Manager and click on "New Connected App".', 'fusewp') . '</li>';
-        $guide .= '<li>' . esc_html__('Enter Application Name(eg. My App), email address then check "Enable OAuth Settings" checkbox.', 'fusewp') . '</li>';
-        $guide .= '<li>' . sprintf(__('Enter %s as the Callback URL.', 'fusewp'), '<code>' . $this->salesforceInstance->callback_url() . '</code>') . '</li>';
-        $guide .= '<li>' . sprintf(__('Select %s and %s as OAuth Scopes then Save to create the application.', 'fusewp'), '<code>Manage user data via APIs (api)</code>', '<code>Perform requests at any time (refresh_token, offline_access)</code>') . '</li>';
-        $guide .= '<li>' . esc_html__('Copy the Consumer Key and Secret of the app and save them here.', 'fusewp') . '</li>';
+        $guide .= '<li>' . esc_html__('In Salesforce, go to Setup, type "External Client App" in Quick Find, open External Client App Manager and click "New External Client App".', 'fusewp') . '</li>';
+        $guide .= '<li>' . esc_html__('Enter an app name (e.g. My App) and your contact email, then expand "API (Enable OAuth Settings)" and check "Enable OAuth".', 'fusewp') . '</li>';
+        /* translators: %s: the callback URL */
+        $guide .= '<li>' . sprintf(esc_html__('Enter %s as the Callback URL.', 'fusewp'), '<code>' . esc_html($this->salesforceInstance->callback_url()) . '</code>') . '</li>';
+        /* translators: 1: the "api" OAuth scope, 2: the "refresh_token" OAuth scope */
+        $guide .= '<li>' . sprintf(esc_html__('Select %1$s and %2$s as OAuth Scopes. Keep "Require secret for Web Server Flow" checked, uncheck "Require Proof Key for Code Exchange (PKCE)", then click Create. A new app can take a few minutes to become active.', 'fusewp'), '<code>Manage user data via APIs (api)</code>', '<code>Perform requests at any time (refresh_token, offline_access)</code>') . '</li>';
+        $guide .= '<li>' . esc_html__('Open the app\'s Settings, go to OAuth Settings, click "Consumer Key and Secret" (verify your identity if asked), then copy both and save them here.', 'fusewp') . '</li>';
         $guide .= '</ul>';
 
         $html .= sprintf('<p>%s</p>', $guide);
@@ -132,7 +138,7 @@ class AdminSettingsPage extends AbstractOauthAdminSettingsPage
             esc_html__('Enter Consumer Secret', 'fusewp'),
             esc_attr(fusewpVar($this->salesforceInstance->get_settings(), 'consumer_secret'))
         );
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_salesforce_save_settings" value="%s"></form>', esc_html__('Save Changes', 'fusewp'));
 
         return $html;

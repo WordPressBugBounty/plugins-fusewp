@@ -136,6 +136,16 @@ class ConstantContact extends AbstractIntegration
         return $this->adminSettingsPageInstance->connection_settings();
     }
 
+    /**
+     * One contact list (GET /contact_lists): the scope a sync already has. Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->apiRequest('contact_lists?limit=1');
+
+        return true;
+    }
+
     public function get_email_list()
     {
         $lists = get_transient('fusewp_constant_contact_email_list');

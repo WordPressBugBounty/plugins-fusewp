@@ -120,6 +120,16 @@ class Aweber extends AbstractIntegration
         return $this->adminSettingsPageInstance->connection_settings();
     }
 
+    /**
+     * The accounts the token reaches (GET /accounts). Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->apiRequest('accounts');
+
+        return true;
+    }
+
     public function get_email_list()
     {
         $lists_array = get_transient('fusewp_aweber_email_list');

@@ -268,8 +268,8 @@ class SyncAction extends AbstractSyncAction
             );
 
             if (isset($response['body']->data) && ! empty($response['body']->data)) {
-                // Return the first subscription found with this email
-                return $response['body']->data[0];
+                // only the subscription whose email matches exactly
+                return fusewp_find_record_by_email($response['body']->data, $email);
             }
 
         } catch (Exception $e) {

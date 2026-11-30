@@ -39,7 +39,7 @@ abstract class AbstractOauthAdminSettingsPage
 
         if ($this->integrationInstance->is_connected()) {
             if ( ! empty($account_name)) {
-                $html .= sprintf('<p><strong>%s: %s</strong></p>', esc_html__('Connected to', 'fusewp'), $account_name);
+                $html .= sprintf('<p><strong>%s: %s</strong></p>', esc_html__('Connected to', 'fusewp'), esc_html($account_name));
             } else {
                 $html .= sprintf('<p><strong>%s</strong></p>', esc_html__('Connection Successful', 'fusewp'), $account_name);
             }

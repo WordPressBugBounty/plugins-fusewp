@@ -169,7 +169,8 @@ class SyncAction extends AbstractSyncAction
             $parameters = [
                 'email_address' => $email_address,
                 'status_if_new' => $this->is_double_optin() ? 'pending' : 'subscribed',
-                'status'        => 'subscribed',
+                // with double opt-in, existing members keep their status so a pending confirmation is never skipped.
+                'status'        => $this->is_double_optin() ? '' : 'subscribed',
                 'merge_fields'  => array_filter(
                     $this->transform_custom_field_data($custom_fields, $mappingUserDataEntity),
                     'fusewp_is_valid_data'

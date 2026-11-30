@@ -78,7 +78,7 @@ class SendPulse extends AbstractIntegration
                 '</a>'
             )
         );
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_sendpulse_save_settings" value="%s"></form>',
             esc_html__('Save Changes', 'fusewp'));
 
@@ -94,6 +94,16 @@ class SendPulse extends AbstractIntegration
             return ! empty(fusewpVar($settings, 'client_id')) &&
                    ! empty(fusewpVar($settings, 'client_secret'));
         });
+    }
+
+    /**
+     * The user (GET /user/info), after a token. Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->make_request('user/info');
+
+        return true;
     }
 
     /**

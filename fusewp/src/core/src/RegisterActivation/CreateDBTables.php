@@ -48,7 +48,9 @@ class CreateDBTables
                     reserved_at datetime DEFAULT NULL,
                     available_at datetime NOT NULL,
                     created_at datetime NOT NULL,
-                    PRIMARY KEY (id)
+                    rule_id bigint(20) unsigned NOT NULL DEFAULT 0,
+                    PRIMARY KEY (id),
+                    KEY rule_id (rule_id)
                 ) $collate;";
 
         $sqls[] = OptinConsent::create_table_sql($collate);

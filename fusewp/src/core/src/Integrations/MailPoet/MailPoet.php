@@ -38,6 +38,14 @@ class MailPoet extends AbstractIntegration
     }
 
     /**
+     * On this site: it works while MailPoet is active (is_connected()).
+     */
+    public function check_connection()
+    {
+        return true;
+    }
+
+    /**
      * @return array
      */
     public function get_email_list()

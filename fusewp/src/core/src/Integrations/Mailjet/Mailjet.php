@@ -57,11 +57,21 @@ class Mailjet extends AbstractIntegration
             esc_html__('Enter Secret Key', 'fusewp'),
             esc_attr(fusewpVar($this->get_settings(), 'secret_key'))
         );
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_mailjet_save_settings" value="%s"></form>',
             esc_html__('Save Changes', 'fusewp'));
 
         return $html;
+    }
+
+    /**
+     * The profile (GET /v3/REST/myprofile). Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->make_request('myprofile');
+
+        return true;
     }
 
     /**

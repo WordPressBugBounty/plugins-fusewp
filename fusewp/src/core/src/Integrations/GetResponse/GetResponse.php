@@ -89,7 +89,7 @@ class GetResponse extends AbstractIntegration
         }
         $html .= '</select>';
         $html .= '</p>';
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_getresponse_save_settings" value="%s"></form>',
             esc_html__('Save Changes', 'fusewp'));
 
@@ -108,6 +108,16 @@ class GetResponse extends AbstractIntegration
                         'registered_domain')) && ! empty(fusewpVar($settings, 'country'))
                 );
         });
+    }
+
+    /**
+     * The account (GET /v3/accounts). Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->make_request('accounts');
+
+        return true;
     }
 
     /**

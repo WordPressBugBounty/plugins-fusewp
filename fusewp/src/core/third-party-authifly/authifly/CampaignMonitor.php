@@ -81,11 +81,13 @@ class CampaignMonitor extends OAuth2
     {
         $result = $this->apiRequest('clients.json', 'GET');
 
+        if ( ! is_array($result)) return [];
+
         return array_reduce($result, function ($carry, $item) {
             $carry[$item->ClientID] = $item->Name;
 
             return $carry;
-        });
+        }, []);
     }
 
     /**

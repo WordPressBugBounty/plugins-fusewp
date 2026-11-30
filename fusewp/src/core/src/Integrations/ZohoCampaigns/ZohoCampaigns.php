@@ -124,6 +124,17 @@ class ZohoCampaigns extends AbstractIntegration
         return $this->adminSettingsPageInstance->connection_settings();
     }
 
+    /**
+     * Its lists, without taking an account with none for a broken one: Zoho
+     * answers an error as "status": "error".
+     */
+    public function check_connection()
+    {
+        $response = $this->apiClass()->apiRequest('getmailinglists?resfmt=JSON', 'GET', ['range' => 1, 'fromindex' => 1]);
+
+        return isset($response->status) && 'error' === $response->status ? $this->connection_error(fusewpVar((array)$response, 'code', 0), $response) : true;
+    }
+
     public function get_email_list()
     {
         try {
@@ -266,6 +277,15 @@ class ZohoCampaigns extends AbstractIntegration
             case 'ca':
                 $location = 'cloud.ca';
                 break;
+            case 'in':
+                $location = '.in';
+                break;
+            case 'sa':
+                $location = '.sa';
+                break;
+            default:
+                // never build the API host from an unrecognised stored value.
+                $location = '.com';
         }
 
         return $location;

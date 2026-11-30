@@ -242,7 +242,9 @@ class SyncAction extends AbstractSyncAction
             if (fusewp_is_http_code_success($response['status_code'])) {
                 $response = $response['body'];
                 if (is_array($response->users) && ! empty($response->users)) {
-                    return $response->users[0]->id ?? false;
+                    $user = fusewp_find_record_by_email($response->users, $email);
+
+                    return $user->id ?? false;
                 }
             }
 

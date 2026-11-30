@@ -113,10 +113,20 @@ class Klaviyo extends AbstractIntegration
             '<a target="_blank" href="https://www.klaviyo.com/settings/account/api-keys">',
             '</a>')
         );
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_klaviyo_save_settings" value="%s"></form>', esc_html__('Save Changes', 'fusewp'));
 
         return $html;
+    }
+
+    /**
+     * Its lists (GET /api/lists/): the scope a sync already has (accounts:read may not be on a custom key). Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass()->make_request('lists/');
+
+        return true;
     }
 
     public function get_email_list()

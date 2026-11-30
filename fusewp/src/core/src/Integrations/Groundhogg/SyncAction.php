@@ -202,6 +202,24 @@ class SyncAction extends AbstractSyncAction
     }
 
     /**
+     * @param Contact $contact
+     *
+     * @return bool
+     */
+    protected function is_opted_out($contact)
+    {
+        $statuses = [];
+
+        foreach (['UNSUBSCRIBED', 'SPAM', 'COMPLAINED', 'HARD_BOUNCE', 'BLOCKED'] as $name) {
+            if (defined(Preferences::class . '::' . $name)) {
+                $statuses[] = (int)constant(Preferences::class . '::' . $name);
+            }
+        }
+
+        return method_exists($contact, 'get_optin_status') && in_array((int)$contact->get_optin_status(), $statuses, true);
+    }
+
+    /**
      * @param $list_id
      * @param $email_address
      * @param $mappingUserDataEntity
@@ -238,6 +256,12 @@ class SyncAction extends AbstractSyncAction
             );
 
             if ($contact->exists()) {
+
+                // never move a contact who opted out (or bounced/complained) back to a subscribed status.
+                if ($this->is_opted_out($contact)) {
+                    unset($properties['optin_status']);
+                }
+
                 // update() only updates email, last_name, first_name, optin_status, owner_id/user_id
                 $contact->update($properties);
 

@@ -2,14 +2,14 @@
 # This file is distributed under the GPL2.
 msgid ""
 msgstr ""
-"Project-Id-Version: FuseWP - Lite 1.1.27.1\n"
+"Project-Id-Version: FuseWP - Lite 1.1.27.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/fusewp\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-13T15:26:34+00:00\n"
+"POT-Creation-Date: 2026-11-30T14:09:57+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: fusewp\n"
@@ -223,13 +223,27 @@ msgstr ""
 msgid "Did you know you can subscribed affiliates in SliceWP to your CRM and email list after registration and profile update? %sLearn more%s"
 msgstr ""
 
-#: src/core/src/Admin/BulkSyncHandler.php:42
+#: src/core/src/Admin/BulkSyncHandler.php:137
+msgid "This rule is already being bulk-synced. Wait for it to finish."
+msgstr ""
+
+#. translators: %s: why
+#: src/core/src/Admin/BulkSyncHandler.php:151
+#, php-format
+msgid "Bulk sync didn't start. %s"
+msgstr ""
+
+#: src/core/src/Admin/BulkSyncHandler.php:158
 msgid "The bulk-sync operation has been successfully completed."
 msgstr ""
 
-#: src/core/src/Admin/BulkSyncHandler.php:57
+#: src/core/src/Admin/BulkSyncHandler.php:173
 #, php-format
 msgid "Bulk-sync in progress: %s records left to be processed. You will be notified upon completion."
+msgstr ""
+
+#: src/core/src/Admin/BulkSyncHandler.php:239
+msgid "The sync rule wasn't found."
 msgstr ""
 
 #: src/core/src/Admin/Fields/AbstractFieldEntity.php:116
@@ -487,11 +501,11 @@ msgid "Advanced WPForms Sync"
 msgstr ""
 
 #: src/core/src/Admin/SettingsPage/LicenseUpgrader.php:239
-#: src/core/src/Integrations/Brevo/Brevo.php:252
-#: src/core/src/Integrations/Flodesk/Flodesk.php:196
+#: src/core/src/Integrations/Brevo/Brevo.php:262
+#: src/core/src/Integrations/Flodesk/Flodesk.php:206
 #: src/core/src/Integrations/FluentCRM/AdminSettingsPage.php:44
 #: src/core/src/Integrations/Mailchimp/AdminSettingsPage.php:69
-#: src/core/src/Integrations/SendPulse/SendPulse.php:262
+#: src/core/src/Integrations/SendPulse/SendPulse.php:272
 msgid "Upgrade to FuseWP Premium"
 msgstr ""
 
@@ -566,51 +580,51 @@ msgid "Go Premium"
 msgstr ""
 
 #: src/core/src/Admin/SettingsPage/ProUpgrade.php:71
-#: src/core/src/Admin/SettingsPage/Settings.php:72
+#: src/core/src/Admin/SettingsPage/Settings.php:73
 msgid "Settings"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/Settings.php:26
-#: src/core/src/Admin/SettingsPage/Settings.php:90
+#: src/core/src/Admin/SettingsPage/Settings.php:27
+#: src/core/src/Admin/SettingsPage/Settings.php:91
 msgid "General"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/Settings.php:51
 #: src/core/src/Admin/SettingsPage/Settings.php:52
+#: src/core/src/Admin/SettingsPage/Settings.php:53
 msgid "Upgrade for 20% Off"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/Settings.php:71
+#: src/core/src/Admin/SettingsPage/Settings.php:72
 msgid "Settings - FuseWP"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/Settings.php:165
+#: src/core/src/Admin/SettingsPage/Settings.php:168
 msgid "Global Settings"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/Settings.php:168
+#: src/core/src/Admin/SettingsPage/Settings.php:171
 msgid "Install Missing DB Tables"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/Settings.php:169
+#: src/core/src/Admin/SettingsPage/Settings.php:172
 msgid "Fix Database"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/Settings.php:173
+#: src/core/src/Admin/SettingsPage/Settings.php:176
 msgid "Clear Bulk-Sync Queue"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/Settings.php:174
+#: src/core/src/Admin/SettingsPage/Settings.php:177
 msgid "Clear Queued Jobs"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/Settings.php:179
+#: src/core/src/Admin/SettingsPage/Settings.php:182
 msgid "Remove Data on Uninstall"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/Settings.php:180
-#: src/core/src/Admin/SettingsPage/SyncList.php:201
-#: src/core/src/Admin/SettingsPage/SyncList.php:279
+#: src/core/src/Admin/SettingsPage/Settings.php:183
+#: src/core/src/Admin/SettingsPage/SyncList.php:209
+#: src/core/src/Admin/SettingsPage/SyncList.php:314
 #: src/core/src/Admin/SettingsPage/SyncLogList.php:155
 #: src/core/src/Admin/SettingsPage/SyncLogList.php:185
 #: src/core/src/Admin/SettingsPage/SyncPage.php:249
@@ -619,72 +633,126 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/Settings.php:181
+#: src/core/src/Admin/SettingsPage/Settings.php:184
 msgid "Check this box if you would like FuseWP to completely remove all of its data when the plugin is deleted."
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/Settings.php:197
+#: src/core/src/Admin/SettingsPage/Settings.php:200
 msgid "Integrations"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/Settings.php:221
+#: src/core/src/Admin/SettingsPage/Settings.php:228
+#: src/core/src/Admin/SettingsPage/Settings.php:257
+msgid "Checking…"
+msgstr ""
+
+#: src/core/src/Admin/SettingsPage/Settings.php:228
+#: src/core/src/Admin/SettingsPage/Settings.php:257
+msgid "Working"
+msgstr ""
+
+#: src/core/src/Admin/SettingsPage/Settings.php:228
+#: src/core/src/Admin/SettingsPage/Settings.php:239
+#: src/core/src/Admin/SettingsPage/Settings.php:257
+msgid "Not working"
+msgstr ""
+
+#: src/core/src/Admin/SettingsPage/Settings.php:230
+#: src/core/src/Admin/SettingsPage/Settings.php:257
+msgid "Click to check again."
+msgstr ""
+
+#: src/core/src/Admin/SettingsPage/Settings.php:233
 msgid "Configure"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/Settings.php:223
-#: src/core/src/Optin/OptinCheckbox.php:538
-msgid "Close"
+#: src/core/src/Admin/SettingsPage/Settings.php:257
+msgid "Couldn't check"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/SyncList.php:120
+#: src/core/src/Admin/SettingsPage/SyncList.php:128
 msgid "Add Your First Sync Rule"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/SyncList.php:121
+#: src/core/src/Admin/SettingsPage/SyncList.php:129
 msgid "Keep WordPress synchronize with external marketing integrations and third-party applications."
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/SyncList.php:122
+#: src/core/src/Admin/SettingsPage/SyncList.php:130
 #: src/core/src/Admin/SettingsPage/SyncPage.php:142
 msgid "Add Sync Rule"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/SyncList.php:127
+#: src/core/src/Admin/SettingsPage/SyncList.php:135
 #, php-format
 msgid "New to FuseWP? Take a look at our <a href=\"%s\" target=\"_blank\">getting started guide</a>."
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/SyncList.php:146
+#: src/core/src/Admin/SettingsPage/SyncList.php:154
 #: src/core/src/Admin/SettingsPage/views/sync/add-edit-sync-rule.php:32
 #: src/core/src/Admin/SettingsPage/views/sync/source.php:21
 msgid "Source"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/SyncList.php:147
+#: src/core/src/Admin/SettingsPage/SyncList.php:155
 #: src/core/src/Admin/SettingsPage/views/sync/add-edit-sync-rule.php:41
 msgid "Destinations"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/SyncList.php:148
+#: src/core/src/Admin/SettingsPage/SyncList.php:156
 msgid "Status"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/SyncList.php:175
-#: src/core/src/Admin/SettingsPage/SyncList.php:217
+#: src/core/src/Admin/SettingsPage/SyncList.php:183
+#: src/core/src/Admin/SettingsPage/SyncList.php:252
 msgid "[Not Set]"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/SyncList.php:199
+#: src/core/src/Admin/SettingsPage/SyncList.php:207
 #: src/core/src/Admin/SettingsPage/SyncPage.php:248
 #: src/core/src/Admin/SettingsPage/views/action.php:47
 msgid "Edit"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/SyncList.php:200
+#: src/core/src/Admin/SettingsPage/SyncList.php:208
 msgid "Bulk Sync"
 msgstr ""
 
-#: src/core/src/Admin/SettingsPage/SyncList.php:267
+#: src/core/src/Admin/SettingsPage/SyncList.php:222
+msgid "Cancel Bulk Sync"
+msgstr ""
+
+#. translators: 1: records left, 2: records in all
+#: src/core/src/Admin/SettingsPage/SyncList.php:225
+#, php-format
+msgid "Bulk sync running: %1$s of %2$s records left."
+msgstr ""
+
+#. translators: 1: date and time, 2: number of records
+#: src/core/src/Admin/SettingsPage/SyncList.php:231
+#, php-format
+msgid "Last bulk sync: cancelled %1$s, %2$s record."
+msgid_plural "Last bulk sync: cancelled %1$s, %2$s records."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: date and time, 2: number of records
+#: src/core/src/Admin/SettingsPage/SyncList.php:234
+#, php-format
+msgid "Last bulk sync: finished %1$s, %2$s record."
+msgid_plural "Last bulk sync: finished %1$s, %2$s records."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: date and time, 2: number of records
+#: src/core/src/Admin/SettingsPage/SyncList.php:236
+#, php-format
+msgid "Last bulk sync: started %1$s, %2$s record."
+msgid_plural "Last bulk sync: started %1$s, %2$s records."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/core/src/Admin/SettingsPage/SyncList.php:302
 msgid "Toggle Status"
 msgstr ""
 
@@ -878,29 +946,29 @@ msgstr ""
 #: src/core/src/Integrations/Engage/Engage.php:79
 #: src/core/src/Integrations/Flodesk/Flodesk.php:129
 #: src/core/src/Integrations/GetResponse/GetResponse.php:94
-#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:132
+#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:135
 #: src/core/src/Integrations/Klaviyo/Klaviyo.php:117
 #: src/core/src/Integrations/Mailercloud/Mailercloud.php:148
 #: src/core/src/Integrations/MailerLite/MailerLite.php:126
 #: src/core/src/Integrations/Mailjet/Mailjet.php:62
 #: src/core/src/Integrations/Omnisend/Omnisend.php:61
 #: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:91
-#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:136
+#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:142
 #: src/core/src/Integrations/Sender/Sender.php:76
 #: src/core/src/Integrations/SendPulse/SendPulse.php:83
 #: src/core/src/Integrations/Sendy/Sendy.php:137
 msgid "Save Changes"
 msgstr ""
 
-#: src/core/src/Functions/functions.php:387
+#: src/core/src/Functions/functions.php:395
 msgid "No Sync rule source has been selected."
 msgstr ""
 
-#: src/core/src/Functions/functions.php:395
+#: src/core/src/Functions/functions.php:403
 msgid "Sync rule for the selected source already exist."
 msgstr ""
 
-#: src/core/src/Integrations/AbstractIntegration.php:185
+#: src/core/src/Integrations/AbstractIntegration.php:215
 msgid "rate limit exceeded"
 msgstr ""
 
@@ -917,8 +985,8 @@ msgstr ""
 
 #: src/core/src/Integrations/AbstractOauthAdminSettingsPage.php:36
 #: src/core/src/Integrations/CampaignMonitor/AdminSettingsPage.php:63
-#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:94
-#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:98
+#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:97
+#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:104
 #, php-format
 msgid "Reconnect to %s"
 msgstr ""
@@ -946,14 +1014,14 @@ msgstr ""
 #: src/core/src/Integrations/Engage/Engage.php:52
 #: src/core/src/Integrations/Flodesk/Flodesk.php:111
 #: src/core/src/Integrations/GetResponse/GetResponse.php:55
-#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:96
+#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:99
 #: src/core/src/Integrations/Klaviyo/Klaviyo.php:99
 #: src/core/src/Integrations/Mailercloud/Mailercloud.php:130
 #: src/core/src/Integrations/MailerLite/MailerLite.php:108
 #: src/core/src/Integrations/Mailjet/Mailjet.php:44
 #: src/core/src/Integrations/Omnisend/Omnisend.php:43
 #: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:52
-#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:100
+#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:106
 #: src/core/src/Integrations/Sender/Sender.php:57
 #: src/core/src/Integrations/SendPulse/SendPulse.php:57
 #: src/core/src/Integrations/Sendy/Sendy.php:114
@@ -961,18 +1029,18 @@ msgid "Connection Successful"
 msgstr ""
 
 #: src/core/src/Integrations/AbstractOauthAdminSettingsPage.php:51
-#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:100
-#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:111
-#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:107
+#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:103
+#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:114
+#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:113
 msgid "Clear cache"
 msgstr ""
 
 #: src/core/src/Integrations/AbstractOauthAdminSettingsPage.php:55
 #: src/core/src/Integrations/CampaignMonitor/AdminSettingsPage.php:78
-#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:102
-#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:113
-#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:104
-#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:117
+#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:105
+#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:116
+#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:110
+#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:123
 msgid "Disconnect"
 msgstr ""
 
@@ -987,25 +1055,25 @@ msgstr ""
 #: src/core/src/Integrations/AbstractSyncAction.php:23
 #: src/core/src/Integrations/ActiveCampaign/ActiveCampaign.php:50
 #: src/core/src/Integrations/Aweber/Aweber.php:73
-#: src/core/src/Integrations/Birdsend/Birdsend.php:92
+#: src/core/src/Integrations/Birdsend/Birdsend.php:102
 #: src/core/src/Integrations/CampaignMonitor/CampaignMonitor.php:49
 #: src/core/src/Integrations/ConstantContact/ConstantContact.php:54
 #: src/core/src/Integrations/ConvertKit/ConvertKit.php:50
-#: src/core/src/Integrations/Drip/Drip.php:113
-#: src/core/src/Integrations/Encharge/Encharge.php:109
-#: src/core/src/Integrations/Engage/Engage.php:154
+#: src/core/src/Integrations/Drip/Drip.php:123
+#: src/core/src/Integrations/Encharge/Encharge.php:119
+#: src/core/src/Integrations/Engage/Engage.php:164
 #: src/core/src/Integrations/Flodesk/Flodesk.php:52
-#: src/core/src/Integrations/GetResponse/GetResponse.php:200
-#: src/core/src/Integrations/Groundhogg/Groundhogg.php:84
+#: src/core/src/Integrations/GetResponse/GetResponse.php:210
+#: src/core/src/Integrations/Groundhogg/Groundhogg.php:92
 #: src/core/src/Integrations/HighLevel/HighLevel.php:53
 #: src/core/src/Integrations/HubSpot/HubSpot.php:62
 #: src/core/src/Integrations/Keap/Keap.php:51
 #: src/core/src/Integrations/Keap/Keap.php:64
 #: src/core/src/Integrations/Klaviyo/Klaviyo.php:44
-#: src/core/src/Integrations/MailPoet/MailPoet.php:80
-#: src/core/src/Integrations/Omnisend/Omnisend.php:77
-#: src/core/src/Integrations/Sender/Sender.php:118
-#: src/core/src/Integrations/SendPulse/SendPulse.php:173
+#: src/core/src/Integrations/MailPoet/MailPoet.php:88
+#: src/core/src/Integrations/Omnisend/Omnisend.php:87
+#: src/core/src/Integrations/Sender/Sender.php:128
+#: src/core/src/Integrations/SendPulse/SendPulse.php:183
 #: src/core/src/Integrations/Sendy/Sendy.php:47
 #: src/core/src/Sync/Sources/FormidableForms.php:106
 msgid "First Name"
@@ -1014,24 +1082,24 @@ msgstr ""
 #: src/core/src/Integrations/AbstractSyncAction.php:24
 #: src/core/src/Integrations/ActiveCampaign/ActiveCampaign.php:55
 #: src/core/src/Integrations/Aweber/Aweber.php:74
-#: src/core/src/Integrations/Birdsend/Birdsend.php:97
+#: src/core/src/Integrations/Birdsend/Birdsend.php:107
 #: src/core/src/Integrations/CampaignMonitor/CampaignMonitor.php:54
 #: src/core/src/Integrations/ConstantContact/ConstantContact.php:55
-#: src/core/src/Integrations/Drip/Drip.php:118
-#: src/core/src/Integrations/Encharge/Encharge.php:114
-#: src/core/src/Integrations/Engage/Engage.php:159
+#: src/core/src/Integrations/Drip/Drip.php:128
+#: src/core/src/Integrations/Encharge/Encharge.php:124
+#: src/core/src/Integrations/Engage/Engage.php:169
 #: src/core/src/Integrations/Flodesk/Flodesk.php:56
-#: src/core/src/Integrations/GetResponse/GetResponse.php:205
-#: src/core/src/Integrations/Groundhogg/Groundhogg.php:85
+#: src/core/src/Integrations/GetResponse/GetResponse.php:215
+#: src/core/src/Integrations/Groundhogg/Groundhogg.php:93
 #: src/core/src/Integrations/HighLevel/HighLevel.php:58
 #: src/core/src/Integrations/HubSpot/HubSpot.php:67
 #: src/core/src/Integrations/Keap/Keap.php:55
 #: src/core/src/Integrations/Keap/Keap.php:68
 #: src/core/src/Integrations/Klaviyo/Klaviyo.php:45
-#: src/core/src/Integrations/MailPoet/MailPoet.php:81
-#: src/core/src/Integrations/Omnisend/Omnisend.php:82
-#: src/core/src/Integrations/Sender/Sender.php:123
-#: src/core/src/Integrations/SendPulse/SendPulse.php:174
+#: src/core/src/Integrations/MailPoet/MailPoet.php:89
+#: src/core/src/Integrations/Omnisend/Omnisend.php:92
+#: src/core/src/Integrations/Sender/Sender.php:133
+#: src/core/src/Integrations/SendPulse/SendPulse.php:184
 #: src/core/src/Integrations/Sendy/Sendy.php:52
 #: src/core/src/Sync/Sources/FormidableForms.php:108
 msgid "Last Name"
@@ -1064,7 +1132,7 @@ msgid "User ID"
 msgstr ""
 
 #: src/core/src/Integrations/AbstractSyncAction.php:31
-#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:146
+#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:156
 msgid "Language"
 msgstr ""
 
@@ -1079,8 +1147,8 @@ msgstr ""
 
 #: src/core/src/Integrations/AbstractSyncAction.php:34
 #: src/core/src/Integrations/Aweber/Aweber.php:96
-#: src/core/src/Integrations/Birdsend/Birdsend.php:102
-#: src/core/src/Integrations/GetResponse/GetResponse.php:210
+#: src/core/src/Integrations/Birdsend/Birdsend.php:112
+#: src/core/src/Integrations/GetResponse/GetResponse.php:220
 #: src/core/src/Integrations/Sendy/Sendy.php:62
 msgid "IP Address"
 msgstr ""
@@ -1100,13 +1168,13 @@ msgid "WordPress User Data"
 msgstr ""
 
 #: src/core/src/Integrations/ActiveCampaign/ActiveCampaign.php:60
-#: src/core/src/Integrations/SendPulse/SendPulse.php:175
+#: src/core/src/Integrations/SendPulse/SendPulse.php:185
 msgid "Phone"
 msgstr ""
 
 #: src/core/src/Integrations/ActiveCampaign/ActiveCampaign.php:65
 #: src/core/src/Integrations/ConstantContact/ConstantContact.php:56
-#: src/core/src/Integrations/Groundhogg/Groundhogg.php:94
+#: src/core/src/Integrations/Groundhogg/Groundhogg.php:102
 #: src/core/src/Integrations/Keap/Keap.php:80
 #: src/core/src/Integrations/Klaviyo/Klaviyo.php:47
 msgid "Job Title"
@@ -1156,11 +1224,11 @@ msgstr ""
 msgid "Log in to your %sActiveCampaign account%s to get your API URL  and API Key at the \"Developer\" tab in account settings."
 msgstr ""
 
-#: src/core/src/Integrations/ActiveCampaign/ActiveCampaign.php:197
+#: src/core/src/Integrations/ActiveCampaign/ActiveCampaign.php:207
 msgid "ActiveCampaign API Key not found."
 msgstr ""
 
-#: src/core/src/Integrations/ActiveCampaign/ActiveCampaign.php:203
+#: src/core/src/Integrations/ActiveCampaign/ActiveCampaign.php:213
 msgid "ActiveCampaign API URL not found."
 msgstr ""
 
@@ -1278,7 +1346,7 @@ msgstr ""
 msgid "Map Custom Fields"
 msgstr ""
 
-#: src/core/src/Integrations/Aweber/Aweber.php:213
+#: src/core/src/Integrations/Aweber/Aweber.php:223
 msgid "Aweber access token not found."
 msgstr ""
 
@@ -1341,11 +1409,11 @@ msgstr ""
 msgid "Enter Publication ID"
 msgstr ""
 
-#: src/core/src/Integrations/Beehiiv/Beehiiv.php:210
+#: src/core/src/Integrations/Beehiiv/Beehiiv.php:220
 msgid "Beehiiv API Key not found."
 msgstr ""
 
-#: src/core/src/Integrations/Beehiiv/Beehiiv.php:214
+#: src/core/src/Integrations/Beehiiv/Beehiiv.php:224
 msgid "Beehiiv publication ID not found."
 msgstr ""
 
@@ -1403,15 +1471,15 @@ msgstr ""
 msgid "Get your API credentials from %sSettings → API Keys%s in your Bento account."
 msgstr ""
 
-#: src/core/src/Integrations/BentoNow/BentoNow.php:142
+#: src/core/src/Integrations/BentoNow/BentoNow.php:152
 msgid "Bento Publishable Key not found."
 msgstr ""
 
-#: src/core/src/Integrations/BentoNow/BentoNow.php:146
+#: src/core/src/Integrations/BentoNow/BentoNow.php:156
 msgid "Bento Secret Key not found."
 msgstr ""
 
-#: src/core/src/Integrations/BentoNow/BentoNow.php:150
+#: src/core/src/Integrations/BentoNow/BentoNow.php:160
 msgid "Bento Site UUID not found."
 msgstr ""
 
@@ -1445,7 +1513,7 @@ msgstr ""
 msgid "%sUpgrade to FuseWP Premium%s to map custom fields."
 msgstr ""
 
-#: src/core/src/Integrations/Birdsend/Birdsend.php:167
+#: src/core/src/Integrations/Birdsend/Birdsend.php:177
 msgid "Birdsend access token not found."
 msgstr ""
 
@@ -1459,31 +1527,31 @@ msgstr ""
 msgid "Log in to your %sBrevo account%s to get your API v3 key."
 msgstr ""
 
-#: src/core/src/Integrations/Brevo/Brevo.php:215
+#: src/core/src/Integrations/Brevo/Brevo.php:225
 msgid "Brevo API Key not found."
 msgstr ""
 
-#: src/core/src/Integrations/Brevo/Brevo.php:226
+#: src/core/src/Integrations/Brevo/Brevo.php:236
 msgid "Brevo Settings"
 msgstr ""
 
-#: src/core/src/Integrations/Brevo/Brevo.php:230
+#: src/core/src/Integrations/Brevo/Brevo.php:240
 msgid "Select Double Optin Template"
 msgstr ""
 
-#: src/core/src/Integrations/Brevo/Brevo.php:231
+#: src/core/src/Integrations/Brevo/Brevo.php:241
 msgid "Enable double-optin by selecting a double-optin template."
 msgstr ""
 
-#: src/core/src/Integrations/Brevo/Brevo.php:236
+#: src/core/src/Integrations/Brevo/Brevo.php:246
 msgid "Redirection URL"
 msgstr ""
 
-#: src/core/src/Integrations/Brevo/Brevo.php:237
+#: src/core/src/Integrations/Brevo/Brevo.php:247
 msgid "The URL that user will be redirected to after clicking on the double optin confirmation link."
 msgstr ""
 
-#: src/core/src/Integrations/Brevo/Brevo.php:246
+#: src/core/src/Integrations/Brevo/Brevo.php:256
 msgid "Upgrade to FuseWP Premium to enable double optin when subscribing users to Brevo during sync."
 msgstr ""
 
@@ -1492,13 +1560,53 @@ msgstr ""
 msgid "FuseWP Error: Client ID is %smissing in %s settings%s"
 msgstr ""
 
-#: src/core/src/Integrations/CampaignMonitor/CampaignMonitor.php:151
+#: src/core/src/Integrations/CampaignMonitor/CampaignMonitor.php:161
 msgid "CampaignMonitor access token not found."
 msgstr ""
 
 #: src/core/src/Integrations/CampaignMonitor/SyncAction.php:62
 #, php-format
 msgid "%sUpgrade to FuseWP Premium%s to map Campaign Monitor custom fields."
+msgstr ""
+
+#: src/core/src/Integrations/ConnectionHealth.php:72
+msgid "Not set up."
+msgstr ""
+
+#. translators: %s: HTTP status code
+#: src/core/src/Integrations/ConnectionHealth.php:94
+#, php-format
+msgid "The request was refused (HTTP %s)."
+msgstr ""
+
+#. translators: %s: HTTP status code
+#: src/core/src/Integrations/ConnectionHealth.php:94
+#: src/core/src/Integrations/ConnectionHealth.php:148
+msgid "The request failed."
+msgstr ""
+
+#: src/core/src/Integrations/ConnectionHealth.php:236
+msgid "You do not have permission to do this."
+msgstr ""
+
+#: src/core/src/Integrations/ConnectionHealth.php:241
+msgid "Unknown integration."
+msgstr ""
+
+#: src/core/src/Integrations/ConnectionHealth.php:269
+msgid "Settings › Integrations"
+msgstr ""
+
+#. translators: 1: integration, 2: the error, 3: link to the settings
+#: src/core/src/Integrations/ConnectionHealth.php:275
+#, php-format
+msgid "%1$s isn't working: %2$s. Reconnect it, or check its settings, under %3$s."
+msgstr ""
+
+#. translators: 1: number of integrations, 2: their names, 3: link to the settings
+#: src/core/src/Integrations/ConnectionHealth.php:283
+#, php-format
+msgid "%1$s integrations aren't working: %2$s. Hover over their status under %3$s to see why, then reconnect them or check their settings."
 msgstr ""
 
 #: src/core/src/Integrations/ConstantContact/ConstantContact.php:57
@@ -1519,7 +1627,7 @@ msgid "Anniversary"
 msgstr ""
 
 #: src/core/src/Integrations/ConstantContact/ConstantContact.php:61
-#: src/core/src/Integrations/Engage/Engage.php:164
+#: src/core/src/Integrations/Engage/Engage.php:174
 #: src/core/src/Integrations/Klaviyo/Klaviyo.php:46
 msgid "Phone Number"
 msgstr ""
@@ -1588,7 +1696,7 @@ msgstr ""
 msgid "Other Address Country"
 msgstr ""
 
-#: src/core/src/Integrations/ConstantContact/ConstantContact.php:178
+#: src/core/src/Integrations/ConstantContact/ConstantContact.php:188
 msgid "ConstantContact access token not found."
 msgstr ""
 
@@ -1605,7 +1713,7 @@ msgstr ""
 msgid "Log in to your %sKit (ConvertKit) account%s to get your V3 API Secret."
 msgstr ""
 
-#: src/core/src/Integrations/ConvertKit/ConvertKit.php:159
+#: src/core/src/Integrations/ConvertKit/ConvertKit.php:169
 msgid "Kit (ConvertKit) API Secret not found."
 msgstr ""
 
@@ -1626,16 +1734,16 @@ msgstr ""
 msgid "%sUpgrade to FuseWP Premium%s to assign tags to contact, select sequence to and more."
 msgstr ""
 
-#: src/core/src/Integrations/Copper/Copper.php:163
+#: src/core/src/Integrations/Copper/Copper.php:173
 msgid "People"
 msgstr ""
 
-#: src/core/src/Integrations/Copper/Copper.php:164
-#: src/core/src/Integrations/ZohoCRM/ZohoCRM.php:150
+#: src/core/src/Integrations/Copper/Copper.php:174
+#: src/core/src/Integrations/ZohoCRM/ZohoCRM.php:160
 msgid "Leads"
 msgstr ""
 
-#: src/core/src/Integrations/Copper/Copper.php:177
+#: src/core/src/Integrations/Copper/Copper.php:187
 msgid "Copper access token not found."
 msgstr ""
 
@@ -1672,11 +1780,11 @@ msgstr ""
 msgid "Get your \"account ID\" from \"General Info\" settings."
 msgstr ""
 
-#: src/core/src/Integrations/Drip/Drip.php:218
+#: src/core/src/Integrations/Drip/Drip.php:228
 msgid "Drip API Token not found."
 msgstr ""
 
-#: src/core/src/Integrations/Drip/Drip.php:222
+#: src/core/src/Integrations/Drip/Drip.php:232
 msgid "Drip Account ID not found."
 msgstr ""
 
@@ -1690,11 +1798,11 @@ msgstr ""
 msgid "Log in to your %1$sEmailOctopus account%3$s and visit the %2$sAPI%3$s page to get your API Key."
 msgstr ""
 
-#: src/core/src/Integrations/EmailOctopus/EmailOctopus.php:164
+#: src/core/src/Integrations/EmailOctopus/EmailOctopus.php:174
 msgid "EmailOctopus API Key not found."
 msgstr ""
 
-#: src/core/src/Integrations/Encharge/Encharge.php:192
+#: src/core/src/Integrations/Encharge/Encharge.php:202
 msgid "Encharge API Key not found."
 msgstr ""
 
@@ -1730,17 +1838,17 @@ msgstr ""
 msgid "Get your API credentials from %sEngage Dashboard >> Settings >> Organization%s."
 msgstr ""
 
-#: src/core/src/Integrations/Engage/Engage.php:169
+#: src/core/src/Integrations/Engage/Engage.php:179
 #: src/core/src/Sync/Sources/FluentForms.php:84
 #: src/core/src/Sync/Sources/WSForm.php:112
 msgid "Created At"
 msgstr ""
 
-#: src/core/src/Integrations/Engage/Engage.php:194
+#: src/core/src/Integrations/Engage/Engage.php:204
 msgid "Engage.so API Public Key not found."
 msgstr ""
 
-#: src/core/src/Integrations/Engage/Engage.php:198
+#: src/core/src/Integrations/Engage/Engage.php:208
 msgid "Engage.so API Private Key not found."
 msgstr ""
 
@@ -1749,37 +1857,37 @@ msgstr ""
 msgid "Log in to your %sFlodesk account%s to get your api key."
 msgstr ""
 
-#: src/core/src/Integrations/Flodesk/Flodesk.php:177
+#: src/core/src/Integrations/Flodesk/Flodesk.php:187
 msgid "Flodesk Settings"
 msgstr ""
 
-#: src/core/src/Integrations/Flodesk/Flodesk.php:181
+#: src/core/src/Integrations/Flodesk/Flodesk.php:191
 #: src/core/src/Integrations/FluentCRM/AdminSettingsPage.php:28
 #: src/core/src/Integrations/Mailchimp/AdminSettingsPage.php:54
-#: src/core/src/Integrations/SendPulse/SendPulse.php:215
+#: src/core/src/Integrations/SendPulse/SendPulse.php:225
 msgid "Sync Double Optin"
 msgstr ""
 
-#: src/core/src/Integrations/Flodesk/Flodesk.php:182
+#: src/core/src/Integrations/Flodesk/Flodesk.php:192
 #: src/core/src/Integrations/FluentCRM/AdminSettingsPage.php:29
 #: src/core/src/Integrations/Mailchimp/AdminSettingsPage.php:55
-#: src/core/src/Integrations/SendPulse/SendPulse.php:216
+#: src/core/src/Integrations/SendPulse/SendPulse.php:226
 #: src/core/src/Optin/OptinCheckbox.php:449
 msgid "Check to Enable"
 msgstr ""
 
-#: src/core/src/Integrations/Flodesk/Flodesk.php:183
+#: src/core/src/Integrations/Flodesk/Flodesk.php:193
 #: src/core/src/Integrations/FluentCRM/AdminSettingsPage.php:30
 #: src/core/src/Integrations/Mailchimp/AdminSettingsPage.php:56
-#: src/core/src/Integrations/SendPulse/SendPulse.php:217
+#: src/core/src/Integrations/SendPulse/SendPulse.php:227
 msgid "Double optin requires users to confirm their email address before they are added or subscribed."
 msgstr ""
 
-#: src/core/src/Integrations/Flodesk/Flodesk.php:190
+#: src/core/src/Integrations/Flodesk/Flodesk.php:200
 msgid "Upgrade to FuseWP Premium to enable double optin when subscribing users to Flodesk during sync."
 msgstr ""
 
-#: src/core/src/Integrations/Flodesk/Flodesk.php:221
+#: src/core/src/Integrations/Flodesk/Flodesk.php:231
 msgid "Flodesk API Key not found."
 msgstr ""
 
@@ -1808,7 +1916,7 @@ msgstr ""
 msgid "Not connected because FluentCRM is not activated on this website"
 msgstr ""
 
-#: src/core/src/Integrations/FluentCRM/FluentCRM.php:97
+#: src/core/src/Integrations/FluentCRM/FluentCRM.php:105
 msgid "Contact Photo URL"
 msgstr ""
 
@@ -1825,9 +1933,9 @@ msgid "Enter Registered Domain"
 msgstr ""
 
 #: src/core/src/Integrations/GetResponse/GetResponse.php:78
-#: src/core/src/Integrations/Groundhogg/Groundhogg.php:100
+#: src/core/src/Integrations/Groundhogg/Groundhogg.php:108
 #: src/core/src/Integrations/Klaviyo/Klaviyo.php:53
-#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:147
+#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:157
 #: src/core/src/Integrations/Sendy/Sendy.php:57
 msgid "Country"
 msgstr ""
@@ -1836,15 +1944,15 @@ msgstr ""
 msgid "Select country"
 msgstr ""
 
-#: src/core/src/Integrations/GetResponse/GetResponse.php:149
+#: src/core/src/Integrations/GetResponse/GetResponse.php:159
 msgid "GetResponse API Key not found."
 msgstr ""
 
-#: src/core/src/Integrations/GetResponse/GetResponse.php:158
+#: src/core/src/Integrations/GetResponse/GetResponse.php:168
 msgid "GetResponse Registered Domain not found."
 msgstr ""
 
-#: src/core/src/Integrations/GetResponse/GetResponse.php:162
+#: src/core/src/Integrations/GetResponse/GetResponse.php:172
 msgid "GetResponse Country not found."
 msgstr ""
 
@@ -1858,51 +1966,51 @@ msgstr ""
 msgid "Select a tag to assign to contacts. Can't find the appropriate tag, %sclick here%s to add one on GetResponse."
 msgstr ""
 
-#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:83
+#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:86
 #, php-format
 msgid "Create a Google API project in %1$sGoogle console%2$s."
 msgstr ""
 
-#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:84
+#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:87
 #, php-format
 msgid "Copy the %1$sproject keys%2$s and include them below."
 msgstr ""
 
-#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:85
+#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:88
 #, php-format
 msgid "Use %1$s as the Authorized Redirect URI."
 msgstr ""
 
-#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:86
+#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:89
 #, php-format
 msgid "Click the Authorize button to complete the connection. %sLearn more%s"
 msgstr ""
 
-#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:121
+#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:124
 #: src/core/src/Integrations/SendPulse/SendPulse.php:63
 msgid "Client ID"
 msgstr ""
 
-#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:122
+#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:125
 #: src/core/src/Integrations/SendPulse/SendPulse.php:64
 msgid "Enter Client ID"
 msgstr ""
 
-#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:127
+#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:130
 #: src/core/src/Integrations/SendPulse/SendPulse.php:69
 msgid "Client Secret"
 msgstr ""
 
-#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:128
+#: src/core/src/Integrations/GoogleSheet/AdminSettingsPage.php:131
 #: src/core/src/Integrations/SendPulse/SendPulse.php:70
 msgid "Enter Client Secret"
 msgstr ""
 
-#: src/core/src/Integrations/GoogleSheet/GoogleSheet.php:285
+#: src/core/src/Integrations/GoogleSheet/GoogleSheet.php:295
 msgid "Google access token not found."
 msgstr ""
 
-#: src/core/src/Integrations/GoogleSheet/GoogleSheet.php:291
+#: src/core/src/Integrations/GoogleSheet/GoogleSheet.php:301
 msgid "Google refresh token not found."
 msgstr ""
 
@@ -1922,60 +2030,60 @@ msgstr ""
 msgid "Not connected because Groundhogg is not activated on this website"
 msgstr ""
 
-#: src/core/src/Integrations/Groundhogg/Groundhogg.php:86
+#: src/core/src/Integrations/Groundhogg/Groundhogg.php:94
 msgid "Primary Phone"
 msgstr ""
 
-#: src/core/src/Integrations/Groundhogg/Groundhogg.php:87
+#: src/core/src/Integrations/Groundhogg/Groundhogg.php:95
 msgid "Primary Phone Ext."
 msgstr ""
 
-#: src/core/src/Integrations/Groundhogg/Groundhogg.php:88
+#: src/core/src/Integrations/Groundhogg/Groundhogg.php:96
 msgid "Mobile Phone"
 msgstr ""
 
-#: src/core/src/Integrations/Groundhogg/Groundhogg.php:89
+#: src/core/src/Integrations/Groundhogg/Groundhogg.php:97
 #: src/core/src/Integrations/Keap/Keap.php:124
-#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:151
+#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:161
 msgid "Birthday"
 msgstr ""
 
-#: src/core/src/Integrations/Groundhogg/Groundhogg.php:90
+#: src/core/src/Integrations/Groundhogg/Groundhogg.php:98
 #: src/core/src/Integrations/Keap/Keap.php:97
 msgid "Company"
 msgstr ""
 
-#: src/core/src/Integrations/Groundhogg/Groundhogg.php:91
+#: src/core/src/Integrations/Groundhogg/Groundhogg.php:99
 msgid "Company Website"
 msgstr ""
 
-#: src/core/src/Integrations/Groundhogg/Groundhogg.php:92
+#: src/core/src/Integrations/Groundhogg/Groundhogg.php:100
 msgid "Company Address"
 msgstr ""
 
-#: src/core/src/Integrations/Groundhogg/Groundhogg.php:93
+#: src/core/src/Integrations/Groundhogg/Groundhogg.php:101
 msgid "Company Phone"
 msgstr ""
 
-#: src/core/src/Integrations/Groundhogg/Groundhogg.php:95
+#: src/core/src/Integrations/Groundhogg/Groundhogg.php:103
 msgid "Address Line 1"
 msgstr ""
 
-#: src/core/src/Integrations/Groundhogg/Groundhogg.php:96
+#: src/core/src/Integrations/Groundhogg/Groundhogg.php:104
 msgid "Address Line 2"
 msgstr ""
 
-#: src/core/src/Integrations/Groundhogg/Groundhogg.php:97
+#: src/core/src/Integrations/Groundhogg/Groundhogg.php:105
 #: src/core/src/Integrations/Klaviyo/Klaviyo.php:51
-#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:149
+#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:159
 msgid "City"
 msgstr ""
 
-#: src/core/src/Integrations/Groundhogg/Groundhogg.php:98
+#: src/core/src/Integrations/Groundhogg/Groundhogg.php:106
 msgid "Postal/Zip Code"
 msgstr ""
 
-#: src/core/src/Integrations/Groundhogg/Groundhogg.php:99
+#: src/core/src/Integrations/Groundhogg/Groundhogg.php:107
 msgid "State/Region"
 msgstr ""
 
@@ -1993,7 +2101,7 @@ msgstr ""
 msgid "Opt-in Status"
 msgstr ""
 
-#: src/core/src/Integrations/HighLevel/HighLevel.php:179
+#: src/core/src/Integrations/HighLevel/HighLevel.php:189
 msgid "HighLevel access token not found."
 msgstr ""
 
@@ -2015,7 +2123,7 @@ msgstr ""
 msgid "%sUpgrade to FuseWP Premium%s to add contacts to workflows and map custom fields."
 msgstr ""
 
-#: src/core/src/Integrations/HubSpot/HubSpot.php:189
+#: src/core/src/Integrations/HubSpot/HubSpot.php:199
 msgid "HubSpot access token not found."
 msgstr ""
 
@@ -2169,7 +2277,7 @@ msgstr ""
 msgid "LinkedIn Username"
 msgstr ""
 
-#: src/core/src/Integrations/Keap/Keap.php:348
+#: src/core/src/Integrations/Keap/Keap.php:358
 msgid "Keap access token not found."
 msgstr ""
 
@@ -2275,7 +2383,7 @@ msgstr ""
 msgid "Log in to your %sKlaviyo account%s to get your API key."
 msgstr ""
 
-#: src/core/src/Integrations/Klaviyo/Klaviyo.php:147
+#: src/core/src/Integrations/Klaviyo/Klaviyo.php:157
 msgid "Klaviyo API Key not found."
 msgstr ""
 
@@ -2287,7 +2395,7 @@ msgstr ""
 msgid "Upgrade to FuseWP Premium to enable double optin when subscribing users to Mailchimp during sync."
 msgstr ""
 
-#: src/core/src/Integrations/Mailchimp/Mailchimp.php:164
+#: src/core/src/Integrations/Mailchimp/Mailchimp.php:174
 msgid "Mailchimp access token not found."
 msgstr ""
 
@@ -2300,7 +2408,7 @@ msgstr ""
 msgid "Log in to your %sMailercloud account%s to get your API Key."
 msgstr ""
 
-#: src/core/src/Integrations/Mailercloud/Mailercloud.php:209
+#: src/core/src/Integrations/Mailercloud/Mailercloud.php:219
 msgid "Mailercloud API Key not found."
 msgstr ""
 
@@ -2309,7 +2417,7 @@ msgstr ""
 msgid "Log in to your %sMailerLite account%s to get your API Key."
 msgstr ""
 
-#: src/core/src/Integrations/MailerLite/MailerLite.php:179
+#: src/core/src/Integrations/MailerLite/MailerLite.php:189
 msgid "MailerLite API Token not found."
 msgstr ""
 
@@ -2318,11 +2426,11 @@ msgstr ""
 msgid "Select Group"
 msgstr ""
 
-#: src/core/src/Integrations/Mailjet/Mailjet.php:191
+#: src/core/src/Integrations/Mailjet/Mailjet.php:201
 msgid "Mailjet API Key not found."
 msgstr ""
 
-#: src/core/src/Integrations/Mailjet/Mailjet.php:195
+#: src/core/src/Integrations/Mailjet/Mailjet.php:205
 msgid "Mailjet Secret Key not found."
 msgstr ""
 
@@ -2334,8 +2442,8 @@ msgstr ""
 msgid "Not connected because MailPoet is not activated on this website"
 msgstr ""
 
-#: src/core/src/Integrations/MailPoet/MailPoet.php:79
-#: src/core/src/Optin/OptinConsent.php:202
+#: src/core/src/Integrations/MailPoet/MailPoet.php:87
+#: src/core/src/Optin/OptinConsent.php:251
 msgid "Email"
 msgstr ""
 
@@ -2344,7 +2452,7 @@ msgstr ""
 msgid "Log in to your %sOmnisend Account%s to get your api key."
 msgstr ""
 
-#: src/core/src/Integrations/Omnisend/Omnisend.php:148
+#: src/core/src/Integrations/Omnisend/Omnisend.php:158
 msgid "Omnisend API Key not found."
 msgstr ""
 
@@ -2365,7 +2473,7 @@ msgid "Welcome Email"
 msgstr ""
 
 #: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:71
-#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:148
+#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:158
 msgid "Region"
 msgstr ""
 
@@ -2386,23 +2494,23 @@ msgstr ""
 msgid "Log in to your Ortto account to get your API key and know your region. %sLearn more%s."
 msgstr ""
 
-#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:143
+#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:153
 msgid "First name"
 msgstr ""
 
-#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:144
+#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:154
 msgid "Last name"
 msgstr ""
 
-#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:145
+#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:155
 msgid "Phone number"
 msgstr ""
 
-#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:150
+#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:160
 msgid "Postal code"
 msgstr ""
 
-#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:259
+#: src/core/src/Integrations/OrttoCRM/OrttoCRM.php:269
 msgid "Ortto API Key not found."
 msgstr ""
 
@@ -2419,86 +2527,88 @@ msgstr ""
 msgid "%sUpgrade to FuseWP Premium%s to map custom fields and add contacts to a specific organization."
 msgstr ""
 
-#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:81
-#, php-format
-msgid "An application must be created with Salesforce to get your API Key and App Secret. %sLearn more%s"
-msgstr ""
-
-#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:83
-msgid "In Salesforce, go to Setup -> App -> App Manager and click on \"New Connected App\"."
-msgstr ""
-
-#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:84
-msgid "Enter Application Name(eg. My App), email address then check \"Enable OAuth Settings\" checkbox."
-msgstr ""
-
 #: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:85
+#, php-format
+msgid "An External Client App must be created in Salesforce to get your Consumer Key and Consumer Secret. %sLearn more%s"
+msgstr ""
+
+#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:87
+msgid "In Salesforce, go to Setup, type \"External Client App\" in Quick Find, open External Client App Manager and click \"New External Client App\"."
+msgstr ""
+
+#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:88
+msgid "Enter an app name (e.g. My App) and your contact email, then expand \"API (Enable OAuth Settings)\" and check \"Enable OAuth\"."
+msgstr ""
+
+#. translators: %s: the callback URL
+#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:90
 #, php-format
 msgid "Enter %s as the Callback URL."
 msgstr ""
 
-#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:86
+#. translators: 1: the "api" OAuth scope, 2: the "refresh_token" OAuth scope
+#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:92
 #, php-format
-msgid "Select %s and %s as OAuth Scopes then Save to create the application."
+msgid "Select %1$s and %2$s as OAuth Scopes. Keep \"Require secret for Web Server Flow\" checked, uncheck \"Require Proof Key for Code Exchange (PKCE)\", then click Create. A new app can take a few minutes to become active."
 msgstr ""
 
-#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:87
-msgid "Copy the Consumer Key and Secret of the app and save them here."
+#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:93
+msgid "Open the app's Settings, go to OAuth Settings, click \"Consumer Key and Secret\" (verify your identity if asked), then copy both and save them here."
 msgstr ""
 
-#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:115
+#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:121
 msgid "AUTHORIZE YOUR ACCOUNT"
 msgstr ""
 
-#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:125
+#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:131
 msgid "Consumer Key"
 msgstr ""
 
-#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:126
+#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:132
 msgid "Enter Consumer Key"
 msgstr ""
 
-#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:131
+#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:137
 msgid "Consumer Secret"
 msgstr ""
 
-#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:132
+#: src/core/src/Integrations/Salesforce/AdminSettingsPage.php:138
 msgid "Enter Consumer Secret"
 msgstr ""
 
-#: src/core/src/Integrations/Salesforce/Salesforce.php:92
+#: src/core/src/Integrations/Salesforce/Salesforce.php:102
 msgid "Account"
 msgstr ""
 
-#: src/core/src/Integrations/Salesforce/Salesforce.php:93
+#: src/core/src/Integrations/Salesforce/Salesforce.php:103
 msgid "Campaign"
 msgstr ""
 
-#: src/core/src/Integrations/Salesforce/Salesforce.php:94
+#: src/core/src/Integrations/Salesforce/Salesforce.php:104
 msgid "Case"
 msgstr ""
 
-#: src/core/src/Integrations/Salesforce/Salesforce.php:95
+#: src/core/src/Integrations/Salesforce/Salesforce.php:105
 msgid "Contact"
 msgstr ""
 
-#: src/core/src/Integrations/Salesforce/Salesforce.php:96
+#: src/core/src/Integrations/Salesforce/Salesforce.php:106
 msgid "Lead"
 msgstr ""
 
-#: src/core/src/Integrations/Salesforce/Salesforce.php:97
+#: src/core/src/Integrations/Salesforce/Salesforce.php:107
 msgid "Opportunity"
 msgstr ""
 
-#: src/core/src/Integrations/Salesforce/Salesforce.php:98
+#: src/core/src/Integrations/Salesforce/Salesforce.php:108
 msgid "Product"
 msgstr ""
 
-#: src/core/src/Integrations/Salesforce/Salesforce.php:259
+#: src/core/src/Integrations/Salesforce/Salesforce.php:270
 msgid "Salesforce access token not found."
 msgstr ""
 
-#: src/core/src/Integrations/Salesforce/Salesforce.php:263
+#: src/core/src/Integrations/Salesforce/Salesforce.php:274
 msgid "Salesforce refresh token not found."
 msgstr ""
 
@@ -2528,7 +2638,7 @@ msgstr ""
 msgid "Log in to your %sSender.net account%s to get your API token from Settings > API access tokens."
 msgstr ""
 
-#: src/core/src/Integrations/Sender/Sender.php:203
+#: src/core/src/Integrations/Sender/Sender.php:213
 msgid "Sender.net API Token not found."
 msgstr ""
 
@@ -2542,69 +2652,69 @@ msgstr ""
 msgid "Get your API credentials from %sSettings → API%s in your SendPulse account."
 msgstr ""
 
-#: src/core/src/Integrations/SendPulse/SendPulse.php:211
+#: src/core/src/Integrations/SendPulse/SendPulse.php:221
 msgid "SendPulse Settings"
 msgstr ""
 
-#: src/core/src/Integrations/SendPulse/SendPulse.php:221
+#: src/core/src/Integrations/SendPulse/SendPulse.php:231
 msgid "Sender Email (for Double Optin)"
 msgstr ""
 
-#: src/core/src/Integrations/SendPulse/SendPulse.php:223
+#: src/core/src/Integrations/SendPulse/SendPulse.php:233
 #, php-format
 msgid "Required for double optin. Must be an activated %ssender in your SendPulse account%s."
 msgstr ""
 
-#: src/core/src/Integrations/SendPulse/SendPulse.php:229
+#: src/core/src/Integrations/SendPulse/SendPulse.php:239
 msgid "Double-Optin Email Language"
 msgstr ""
 
-#: src/core/src/Integrations/SendPulse/SendPulse.php:231
+#: src/core/src/Integrations/SendPulse/SendPulse.php:241
 msgid "English"
 msgstr ""
 
-#: src/core/src/Integrations/SendPulse/SendPulse.php:232
+#: src/core/src/Integrations/SendPulse/SendPulse.php:242
 msgid "Russian"
 msgstr ""
 
-#: src/core/src/Integrations/SendPulse/SendPulse.php:233
+#: src/core/src/Integrations/SendPulse/SendPulse.php:243
 msgid "Ukrainian"
 msgstr ""
 
-#: src/core/src/Integrations/SendPulse/SendPulse.php:234
+#: src/core/src/Integrations/SendPulse/SendPulse.php:244
 msgid "Turkish"
 msgstr ""
 
-#: src/core/src/Integrations/SendPulse/SendPulse.php:235
+#: src/core/src/Integrations/SendPulse/SendPulse.php:245
 msgid "Spanish"
 msgstr ""
 
-#: src/core/src/Integrations/SendPulse/SendPulse.php:236
+#: src/core/src/Integrations/SendPulse/SendPulse.php:246
 msgid "Portuguese"
 msgstr ""
 
-#: src/core/src/Integrations/SendPulse/SendPulse.php:238
+#: src/core/src/Integrations/SendPulse/SendPulse.php:248
 msgid "Required when double optin is enabled."
 msgstr ""
 
-#: src/core/src/Integrations/SendPulse/SendPulse.php:242
+#: src/core/src/Integrations/SendPulse/SendPulse.php:252
 msgid "Confirmation Template ID (optional)"
 msgstr ""
 
-#: src/core/src/Integrations/SendPulse/SendPulse.php:244
+#: src/core/src/Integrations/SendPulse/SendPulse.php:254
 #, php-format
 msgid "Optional. Confirmation email template ID from %sSendPulse Service Settings%s. Leave empty to use default."
 msgstr ""
 
-#: src/core/src/Integrations/SendPulse/SendPulse.php:256
+#: src/core/src/Integrations/SendPulse/SendPulse.php:266
 msgid "Upgrade to FuseWP Premium to enable double optin when subscribing users to SendPulse during sync."
 msgstr ""
 
-#: src/core/src/Integrations/SendPulse/SendPulse.php:288
+#: src/core/src/Integrations/SendPulse/SendPulse.php:298
 msgid "SendPulse Client ID not found."
 msgstr ""
 
-#: src/core/src/Integrations/SendPulse/SendPulse.php:292
+#: src/core/src/Integrations/SendPulse/SendPulse.php:302
 msgid "SendPulse Client Secret not found."
 msgstr ""
 
@@ -2634,19 +2744,19 @@ msgstr ""
 msgid "Enter Brand ID"
 msgstr ""
 
-#: src/core/src/Integrations/Sendy/Sendy.php:185
+#: src/core/src/Integrations/Sendy/Sendy.php:198
 msgid "Sendy API Key not found."
 msgstr ""
 
-#: src/core/src/Integrations/Sendy/Sendy.php:189
+#: src/core/src/Integrations/Sendy/Sendy.php:202
 msgid "Sendy installation URL not found."
 msgstr ""
 
-#: src/core/src/Integrations/Sendy/Sendy.php:193
+#: src/core/src/Integrations/Sendy/Sendy.php:206
 msgid "Sendy Brand ID not found."
 msgstr ""
 
-#: src/core/src/Integrations/ZohoCampaigns/ZohoCampaigns.php:185
+#: src/core/src/Integrations/ZohoCampaigns/ZohoCampaigns.php:196
 msgid "Zoho Campaigns access token not found."
 msgstr ""
 
@@ -2671,11 +2781,11 @@ msgstr ""
 msgid "%sUpgrade to FuseWP Premium%s to assign tags to contact, define contact owner, set description, lead source & triggers and map custom fields."
 msgstr ""
 
-#: src/core/src/Integrations/ZohoCRM/ZohoCRM.php:149
+#: src/core/src/Integrations/ZohoCRM/ZohoCRM.php:159
 msgid "Contacts"
 msgstr ""
 
-#: src/core/src/Integrations/ZohoCRM/ZohoCRM.php:171
+#: src/core/src/Integrations/ZohoCRM/ZohoCRM.php:181
 msgid "ZohoCRM access token not found."
 msgstr ""
 
@@ -2822,6 +2932,10 @@ msgstr ""
 msgid "%s: opt-in checkbox"
 msgstr ""
 
+#: src/core/src/Optin/OptinCheckbox.php:538
+msgid "Close"
+msgstr ""
+
 #: src/core/src/Optin/OptinCheckbox.php:540
 msgid "Label"
 msgstr ""
@@ -2864,28 +2978,28 @@ msgstr ""
 msgid "Select a registration plugin in \"Require Opt-in Consent For\" to choose its forms and label."
 msgstr ""
 
-#: src/core/src/Optin/OptinConsent.php:191
-#: src/core/src/Optin/OptinConsent.php:220
+#: src/core/src/Optin/OptinConsent.php:236
+#: src/core/src/Optin/OptinConsent.php:269
 msgid "FuseWP Opt-in Consent"
 msgstr ""
 
-#: src/core/src/Optin/OptinConsent.php:199
+#: src/core/src/Optin/OptinConsent.php:248
 msgid "Newsletter Opt-in Consent"
 msgstr ""
 
-#: src/core/src/Optin/OptinConsent.php:203
+#: src/core/src/Optin/OptinConsent.php:252
 msgid "Consented on"
 msgstr ""
 
-#: src/core/src/Optin/OptinConsent.php:204
+#: src/core/src/Optin/OptinConsent.php:253
 msgid "Where"
 msgstr ""
 
-#: src/core/src/Optin/OptinConsent.php:205
+#: src/core/src/Optin/OptinConsent.php:254
 msgid "IP address"
 msgstr ""
 
-#: src/core/src/Optin/OptinGate.php:165
+#: src/core/src/Optin/OptinGate.php:191
 msgid "Opt-in Consent"
 msgstr ""
 
@@ -2954,6 +3068,10 @@ msgstr ""
 
 #: src/core/src/RegisterScripts.php:45
 msgid "Are you sure you want to bulk-sync existing users? This might take some time depending on the number of your website users."
+msgstr ""
+
+#: src/core/src/RegisterScripts.php:46
+msgid "Cancel this rule's bulk sync? Records not yet synced will be skipped."
 msgstr ""
 
 #: src/core/src/Sync/Sources/ContactForms7.php:88

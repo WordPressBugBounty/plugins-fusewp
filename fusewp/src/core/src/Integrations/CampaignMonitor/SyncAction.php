@@ -191,7 +191,7 @@ class SyncAction extends AbstractSyncAction
 
             $endpoint = "subscribers/$list_id.json";
 
-            if ($is_email_change) $endpoint .= "?email=$old_email_address";
+            if ($is_email_change) $endpoint .= "?email=" . rawurlencode($old_email_address);
 
             $apiClass->apiRequest($endpoint, $is_email_change ? 'PUT' : 'POST', $properties, ['Content-Type' => 'application/json']);
 

@@ -82,6 +82,16 @@ class GoogleSheet extends AbstractIntegration
     }
 
     /**
+     * The Drive user (GET /drive/v3/about). Throws on an error.
+     */
+    public function check_connection()
+    {
+        $this->apiClass('drive')->apiRequest('drive/v3/about?fields=user');
+
+        return true;
+    }
+
+    /**
      * @return mixed
      */
     public function get_email_list()
@@ -229,7 +239,7 @@ class GoogleSheet extends AbstractIntegration
 
         if (empty($columns[$cache_key])) {
             try {
-                $response = $this->apiClass()->apiRequest(sprintf('%s/values/%s!1:1', $sheet_file,
+                $response = $this->apiClass()->apiRequest(sprintf('%s/values/%s!1:1', rawurlencode($sheet_file),
                     rawurlencode($sheet_name)));
 
                 if (is_object($response) && isset($response->values[0]) && is_array($response->values[0])) {

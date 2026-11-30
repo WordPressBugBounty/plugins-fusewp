@@ -377,16 +377,16 @@
         },
         {
             "name": "mailoptin\/authifly",
-            "version": "0.2.1794575916",
-            "version_normalized": "0.2.1794575916.0",
+            "version": "0.2.1796046732",
+            "version_normalized": "0.2.1796046732.0",
             "dist": {
                 "type": "zip",
-                "url": "https:\/\/php.fury.io\/uDXRvLf8b2ywvgcokC7z\/mailoptin\/~\/up\/ver_1Q9wfv\/mailoptinauthifly-0-2-1794575916.zip",
-                "shasum": "46dcdcf894fbcd1fd90d5827c6c8a8255ffa7e4f"
+                "url": "https:\/\/php.fury.io\/uDXRvLf8b2ywvgcokC7z\/mailoptin\/~\/up\/ver_13aw17\/mailoptinauthifly-0-2-1796046732.zip",
+                "shasum": "a0f4bfe84d882487ae21e552f8528f16cf4d7fde"
             },
             "require": {
                 "composer\/installers": "~2.0",
-                "php": ">=5.4.0"
+                "php": ">=8.0.0"
             },
             "require-dev": {
                 "ext-curl": "*"

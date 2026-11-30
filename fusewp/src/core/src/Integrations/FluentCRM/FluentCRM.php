@@ -39,6 +39,14 @@ class FluentCRM extends AbstractIntegration
         return sprintf('<p>%s</p>', $message);
     }
 
+    /**
+     * On this site: it works while FluentCRM is active (is_connected()).
+     */
+    public function check_connection()
+    {
+        return true;
+    }
+
     public function get_email_list()
     {
         $list_array = [];

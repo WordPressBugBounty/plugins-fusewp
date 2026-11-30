@@ -109,12 +109,13 @@ class Hubspot extends OAuth2
      */
     public function getEmailList($count = 500, $prefix = '')
     {
-        $response = $this->apiRequest(sprintf("crm/lists/%s/all", $this->apiVersion), "POST", ['count' => $count]);
+        $response = $this->apiRequest(sprintf("crm/lists/%s/search", $this->apiVersion), "POST", ['count' => $count]);
+
         $data     = new Data\Collection($response);
-        $lists    = $data->filter('results')->toArray();
+        $lists    = $data->filter('lists')->toArray();
 
         if ( ! is_array($lists)) {
-            return array();
+            return [];
         }
 
         $filtered = [];
@@ -192,7 +193,7 @@ class Hubspot extends OAuth2
             $response = $this->apiRequest(sprintf("crm/objects/%s/contacts", $this->apiVersion), 'POST', $contact_data);
         } catch (\Exception $e) {
             if (409 === $this->httpClient->getResponseHttpCode()) {
-                $response = $this->apiRequest(sprintf("crm/objects/%s/contacts/$email?idProperty=email", $this->apiVersion), 'PATCH', $contact_data);
+                $response = $this->apiRequest(sprintf('crm/objects/%s/contacts/%s?idProperty=email', $this->apiVersion, rawurlencode($email)), 'PATCH', $contact_data);
             } else {
                 throw $e;
             }

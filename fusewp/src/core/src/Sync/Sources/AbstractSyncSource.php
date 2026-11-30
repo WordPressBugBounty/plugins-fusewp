@@ -185,6 +185,10 @@ abstract class AbstractSyncSource
             $destinations = json_decode($destinations, true);
         }
 
+        // order-based sources: the statuses this same order/booking has held. null when the
+        // source doesn't track them (user-based sources), which keeps the plain behaviour.
+        $status_history = $status === 'any' ? null : $this->get_status_history($extras);
+
         if (is_array($destinations) && ! empty($destinations)) {
 
             foreach ($destinations as $destination) {
@@ -233,6 +237,13 @@ abstract class AbstractSyncSource
 
                         if ($destination['destination_item'] != $status) {
 
+                            // only leave a status list this same order was in. Otherwise another order
+                            // placed with the same email (eg. an unpaid guest order) would remove the
+                            // customer from lists their own orders put them on.
+                            if (is_array($status_history) && ! in_array((string)$destination['destination_item'], $status_history, true)) {
+                                continue;
+                            }
+
                             $this->unsubscribe_bucket[] = [
                                 'bucket_key' => $bucket_key,
                                 'payload'    => [
@@ -270,7 +281,29 @@ abstract class AbstractSyncSource
             }
         }
 
+        if ($status !== 'any') $this->add_status_history($extras, $status);
+
         $this->process_subscribe_unsubscribe_actions();
+    }
+
+    /**
+     * Statuses the order or booking in $extras has been synced with, for order-based sources.
+     *
+     * @param mixed $extras
+     *
+     * @return string[]|null null when the source doesn't track a status history.
+     */
+    protected function get_status_history($extras)
+    {
+        return null;
+    }
+
+    /**
+     * @param mixed $extras
+     * @param string $status
+     */
+    protected function add_status_history($extras, $status)
+    {
     }
 
     public function process_subscribe_unsubscribe_actions()

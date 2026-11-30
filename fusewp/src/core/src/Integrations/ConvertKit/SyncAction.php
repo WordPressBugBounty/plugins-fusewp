@@ -191,11 +191,11 @@ class SyncAction extends AbstractSyncAction
 
             $is_email_change = ! empty($old_email_address) && $email_address != $old_email_address;
 
-            if ($is_email_change) {
-                $is_contact_exist = $this->is_contact_exist($old_email_address);
-            } else {
-                $is_contact_exist = $this->is_contact_exist($email_address);
-            }
+            $contact = $is_email_change ? $this->find_contact($old_email_address) : false;
+
+            if ( ! $contact) $contact = $this->find_contact($email_address);
+
+            $is_contact_exist = $contact ? $contact->id : false;
 
             $parameters = [
                 'email' => $email_address,
@@ -210,7 +210,7 @@ class SyncAction extends AbstractSyncAction
             $parameters['first_name'] = $field_mapping['firstName'];
             $parameters['fields']     = $field_mapping['fields'];
 
-            $sequences = $GLOBALS['fusewp_sync_destination'][$list_id]['sequences'];
+            $sequences = $GLOBALS['fusewp_sync_destination'][$list_id]['sequences'] ?? false;
 
             if (is_array($sequences)) {
                 $parameters['courses'] = array_map('intval', $sequences);
@@ -234,10 +234,18 @@ class SyncAction extends AbstractSyncAction
 
             if ($is_contact_exist) {
 
+                // Updating a subscriber never sends a confirmation email nor changes their state.
                 $response = $this->convertkitInstance->apiClass()->make_request("subscribers/$is_contact_exist", $parameters, 'put');
-                $this->add_tags_to_subscribers($tags, $email_address);
+
+                // Contacts who unsubscribed must not be tagged back in.
+                if ('cancelled' != $contact->state) {
+                    $this->add_tags_to_subscribers($tags, $email_address);
+                }
 
             } else {
+
+                // A form subscription starts a new opt-in, which sends the double opt-in confirmation email
+                // if the form has it enabled, even to contacts who unsubscribed. So only do it for new contacts.
                 $response = $this->convertkitInstance->apiClass()->make_request("forms/{$list_id}/subscribe", $parameters, 'post');
             }
 
@@ -310,17 +318,36 @@ class SyncAction extends AbstractSyncAction
         }
     }
 
-    public function is_contact_exist($email_address)
+    /**
+     * Find the Kit subscriber for an email address, including ones who unsubscribed.
+     *
+     * The v3 subscribers endpoint leaves out unsubscribed contacts unless sort_field=cancelled_at is passed
+     * ("For unsubscribes only, use the cancelled_at value for sort_field param"). Missing them made FuseWP treat
+     * unsubscribed contacts as new and post them to the form again, which emails them a confirmation request
+     * on every sync.
+     *
+     * @param string $email_address
+     *
+     * @return object|false The Kit subscriber, with its state set.
+     *
+     * @throws \Exception when Kit can't be reached, so the sync fails instead of posting the contact to the form.
+     */
+    public function find_contact($email_address)
     {
-        try {
+        foreach (['active' => [], 'cancelled' => ['sort_field' => 'cancelled_at']] as $state => $args) {
 
-            $response = $this->convertkitInstance->apiClass()->make_request("subscribers", ['email_address' => $email_address]);
+            $response = $this->convertkitInstance->apiClass()->make_request('subscribers', ['email_address' => $email_address] + $args);
 
-            if (isset($response['body']->subscribers[0]->id)) {
-                return $response['body']->subscribers[0]->id;
+            // Only accept an exact match so another subscriber is never updated by mistake.
+            foreach ($response['body']->subscribers ?? [] as $subscriber) {
+
+                if (strcasecmp($subscriber->email_address ?? '', $email_address) === 0) {
+
+                    $subscriber->state = $subscriber->state ?? $state;
+
+                    return $subscriber;
+                }
             }
-
-        } catch (\Exception $e) {
         }
 
         return false;

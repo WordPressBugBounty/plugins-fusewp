@@ -45,7 +45,7 @@ class APIClass
 
         switch ($method) {
             case 'get':
-                $url = add_query_arg($args, $url);
+                $url = add_query_arg(urlencode_deep($args), $url);
                 break;
             default:
                 $wp_args['body'] = $args;

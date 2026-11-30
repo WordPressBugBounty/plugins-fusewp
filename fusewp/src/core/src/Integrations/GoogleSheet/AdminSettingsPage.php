@@ -43,9 +43,12 @@ class AdminSettingsPage extends AbstractOauthAdminSettingsPage
             'scope'    => 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive'
         ];
 
-        $instance = new Google($config, null, new OAuthCredentialStorage());
+        // the constructor throws when the app credentials aren't saved yet; catch that too
+        // instead of a fatal error on the connect link.
+        $instance = null;
 
         try {
+            $instance = new Google($config, null, new OAuthCredentialStorage());
 
             $instance->authenticate();
 
@@ -65,7 +68,7 @@ class AdminSettingsPage extends AbstractOauthAdminSettingsPage
             fusewp_log_error($this->googleSheetInstance->id, __METHOD__ . ':' . $e->getMessage());
         }
 
-        $instance->disconnect();
+        if ($instance) $instance->disconnect();
 
         wp_safe_redirect(FUSEWP_SETTINGS_GENERAL_SETTINGS_PAGE);
         exit;
@@ -128,7 +131,7 @@ class AdminSettingsPage extends AbstractOauthAdminSettingsPage
             esc_html__('Enter Client Secret', 'fusewp'),
             esc_attr(fusewpVar($this->googleSheetInstance->get_settings(), 'client_secret'))
         );
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_google_sheet_save_settings" value="%s"></form>', esc_html__('Save Changes', 'fusewp'));
 
         return $html;

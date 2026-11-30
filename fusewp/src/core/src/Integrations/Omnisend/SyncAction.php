@@ -231,7 +231,9 @@ class SyncAction extends AbstractSyncAction
 
             $response = $this->omnisendInstance->apiClass(3)->make_request('contacts', ['email' => $email_address]);
 
-            return $response['body']['contacts'][0]['contactID'] ?? false;
+            $contact = fusewp_find_record_by_email($response['body']['contacts'] ?? [], $email_address);
+
+            return $contact['contactID'] ?? false;
 
         } catch (\Exception $e) {
             return false;

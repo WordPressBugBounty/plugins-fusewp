@@ -427,24 +427,54 @@
     background-size: 65px 55px;
 }
 
-.fwpview .fusewp-integrations-wrap .fusewp-integration-tile.fs-active::after {
-    font-family: 'dashicons';
-    content: "\f147";
-    color: #ffffff;
-    margin: 5px;
-    background-color: #00b300;
-    border-radius: 50%;
-    width: 20px;
-    height: 20px;
-    display: flex;
-    font-size: 16px;
-    justify-content: center;
-    align-items: center;
+/* status badge (top-right) of a set-up integration: click to check again (ConnectionHealth) */
+.fwpview .fusewp-integrations-wrap .fusewp-integration-status {
     position: absolute;
     top: 0px;
     right: 0px;
+    margin: 5px;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    color: #ffffff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
 }
 
+.fwpview .fusewp-integrations-wrap .fusewp-integration-status:focus-visible {
+    outline: 2px solid #2271b1;
+    outline-offset: 2px;
+}
+
+.fwpview .fusewp-integrations-wrap .fusewp-integration-status::before {
+    font-family: 'dashicons';
+    font-size: 16px;
+    line-height: 1;
+    content: "\f147";
+}
+
+.fwpview .fusewp-integrations-wrap [data-health="working"] .fusewp-integration-status { background-color: #00b300; }
+
+
+.fwpview .fusewp-integrations-wrap [data-health="broken"] .fusewp-integration-status { background-color: #d63638; }
+.fwpview .fusewp-integrations-wrap [data-health="broken"] .fusewp-integration-status::before { content: "!"; font-family: inherit; font-size: 14px; font-weight: 700; }
+
+.fwpview .fusewp-integrations-wrap [data-health="failed"] .fusewp-integration-status { background-color: #646970; }
+.fwpview .fusewp-integrations-wrap [data-health="failed"] .fusewp-integration-status::before { content: "?"; font-family: inherit; font-size: 14px; font-weight: 700; }
+
+.fwpview .fusewp-integrations-wrap [data-health="checking"] .fusewp-integration-status { background-color: #2271b1; cursor: progress; }
+.fwpview .fusewp-integrations-wrap [data-health="checking"] .fusewp-integration-status::before { content: "\f463"; animation: fusewp-integration-spin 1s linear infinite; }
+
+/* Configure modal of a broken integration: its "Connection Successful" (credentials saved) would contradict the error */
+.fusewp-modal-settings-wrap .fusewp-integration-error:not([hidden]) + p:has(> strong:only-child) { display: none; }
+
+@keyframes fusewp-integration-spin {
+    to { transform: rotate(360deg); }
+}
 
 .fwpview .fusewp-integrations-wrap .fusewp-integration-name {
     margin: 14px 5px;

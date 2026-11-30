@@ -345,7 +345,10 @@ class SyncAction extends AbstractSyncAction
                 ['locationId' => '{locationId}', 'query' => $email]
             );
 
-            return $response->contacts[0]->id ?? false;
+            // "query" is a fuzzy search; only accept the contact whose email matches exactly.
+            $contact = fusewp_find_record_by_email($response->contacts ?? [], $email);
+
+            return $contact->id ?? false;
 
         } catch (\Exception $e) {
 

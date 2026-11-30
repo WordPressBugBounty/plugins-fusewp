@@ -95,7 +95,7 @@ class APIClass
                 }
 
                 // First add the regular parameters
-                $url = add_query_arg($args, $url);
+                $url = add_query_arg(urlencode_deep($args), $url);
 
                 // Then append the properly formatted array parameters
                 if (!empty($array_params)) {

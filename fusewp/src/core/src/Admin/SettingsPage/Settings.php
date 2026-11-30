@@ -4,6 +4,7 @@ namespace FuseWP\Core\Admin\SettingsPage;
 
 // Exit if accessed directly
 use FuseWP\Core\Integrations\AbstractIntegration;
+use FuseWP\Core\Integrations\ConnectionHealth;
 use FuseWP\Core\RegisterActivation\CreateDBTables;
 use FuseWP\CustomSettingsPageApi;
 
@@ -100,6 +101,8 @@ class Settings extends AbstractSettingsPage
     {
         if ( ! isset($_GET['fusewp-save-auth'])) return;
 
+        if ( ! current_user_can('manage_options')) return;
+
         $integration_id = sanitize_text_field($_GET['fusewp-save-auth']);
 
         check_admin_referer(sprintf('fusewp_%s_auth', $integration_id), 'fwpnonce');
@@ -120,7 +123,7 @@ class Settings extends AbstractSettingsPage
 
     public function oauth_disconnect_handler()
     {
-        if ( ! empty($_GET['fusewp-integration-disconnect'])) {
+        if ( ! empty($_GET['fusewp-integration-disconnect']) && current_user_can('manage_options')) {
             $integration_id = sanitize_text_field($_GET['fusewp-integration-disconnect']);
             check_admin_referer('fusewp_' . $integration_id . '_disconnect', 'fwpnonce');
 
@@ -135,7 +138,7 @@ class Settings extends AbstractSettingsPage
 
     public function clear_cache_handler()
     {
-        if ( ! empty($_GET['fusewp-integration-clear-cache'])) {
+        if ( ! empty($_GET['fusewp-integration-clear-cache']) && current_user_can('manage_options')) {
             $integration_id = sanitize_text_field($_GET['fusewp-integration-clear-cache']);
             check_admin_referer('fusewp_' . $integration_id . '_clear_cache', 'fwpnonce');
 
@@ -214,16 +217,87 @@ class Settings extends AbstractSettingsPage
         /** @var AbstractIntegration $integration */
         foreach ($render_integrations as $integration) {
             $is_connected = $integration->is_connected();
-            
-            printf('<div class="fusewp-integration-tile%s">', $is_connected ? ' fs-active' : '');
+            // set up: whether it actually works (ConnectionHealth), checked here when not known lately.
+            $health = $is_connected ? ConnectionHealth::get($integration->id) : null;
+            $state  = ! $is_connected ? '' : ( ! $health ? 'checking' : ($health['ok'] ? 'working' : 'broken'));
+
+            printf('<div class="fusewp-integration-tile%s" data-integration="%s" data-health="%s">', 'working' === $state ? ' fs-active' : ('broken' === $state ? ' fs-broken' : ''), esc_attr($integration->id), esc_attr($state));
             printf('<div class="fusewp-integration-icon" style="background-image: url(%s)">%s</div>', $integration->logo_url, $integration->title);
             printf('<div class="fusewp-integration-name">%s</div>', $integration->title);
+            if ($is_connected) {
+                $status_label = ['checking' => __('Checking…', 'fusewp'), 'working' => __('Working', 'fusewp'), 'broken' => __('Not working', 'fusewp')][$state];
+                $status_title = 'broken' === $state && $health['error'] ? $status_label . ': ' . $health['error'] : $status_label;
+                if ('checking' !== $state) $status_title .= '. ' . __('Click to check again.', 'fusewp');
+                printf('<button type="button" class="fusewp-integration-status" title="%1$s" aria-label="%1$s"></button>', esc_attr($status_title));
+            }
             printf('<a href="#%s-modal-settings" rel="modal:open" class="button">%s</a>', $integration->id, esc_html__('Configure', 'fusewp'));
             echo '</div>';
-            printf('<div id="%s-modal-settings" class="modal fusewp-modal-settings-wrap">%s</div>', $integration->id, $integration->connection_settings(), esc_html__('Close', 'fusewp'));
+            // why it doesn't work, also here: a badge's title (tooltip) isn't shown on touch screens.
+            $modal_error = $is_connected ? sprintf(
+                '<div class="notice notice-error inline fusewp-integration-error"%s><p>%s</p></div>',
+                'broken' === $state ? '' : ' hidden',
+                esc_html('broken' === $state ? __('Not working', 'fusewp') . ($health['error'] ? ': ' . $health['error'] : '') : '')
+            ) : '';
+            printf('<div id="%s-modal-settings" class="modal fusewp-modal-settings-wrap">%s%s</div>', $integration->id, $modal_error, $integration->connection_settings());
             }
 
         echo '</div>';
+
+        // a check's result as asked for (badge clicked), read out by screen readers.
+        echo '<div class="screen-reader-text fusewp-integration-status-live" aria-live="polite" aria-atomic="true"></div>';
+
+        $this->health_script();
+    }
+
+    /**
+     * Checks each set-up integration not known lately, one at a time, and when its status badge is clicked.
+     */
+    protected function health_script()
+    {
+        $i18n = ['checking' => __('Checking…', 'fusewp'), 'working' => __('Working', 'fusewp'), 'broken' => __('Not working', 'fusewp'), 'failed' => __('Couldn\'t check', 'fusewp'), 'again' => __('Click to check again.', 'fusewp')];
+        ?>
+        <script>
+            (function ($) {
+                var t = <?php echo wp_json_encode($i18n); ?>, nonce = '<?php echo esc_js(wp_create_nonce(ConnectionHealth::NONCE)); ?>', queue = [], busy = false;
+
+                function show($tile, state, error) {
+                    var title = t[state] + ('broken' === state && error ? ': ' + error : '') + ('checking' === state ? '' : '. ' + t.again);
+                    $tile.attr('data-health', state).toggleClass('fs-active', 'working' === state).toggleClass('fs-broken', 'broken' === state);
+                    $tile.find('.fusewp-integration-status').attr({title: title, 'aria-label': title});
+                    $('#' + $tile.data('integration') + '-modal-settings .fusewp-integration-error').prop('hidden', 'broken' !== state)
+                        .find('p').text('broken' === state ? t.broken + (error ? ': ' + error : '') : '');
+                    if ('checking' !== state && $tile.data('announce')) {
+                        $tile.removeData('announce');
+                        $('.fusewp-integration-status-live').text($tile.find('.fusewp-integration-name').text() + ': ' + t[state] + ('broken' === state && error ? ': ' + error : ''));
+                    }
+                }
+
+                function next() {
+                    var $tile = queue.shift();
+                    busy = !! $tile;
+                    if (! $tile) return;
+                    $.post(ajaxurl, {action: 'fusewp_connection_check', nonce: nonce, id: $tile.data('integration')}).done(function (res) {
+                        if (res && res.success) show($tile, res.data.ok ? 'working' : 'broken', res.data.error);
+                        else show($tile, 'failed');
+                    }).fail(function () { show($tile, 'failed'); }).always(next);
+                }
+
+                $(function () {
+                    $('.fusewp-integration-tile[data-health="checking"]').each(function () { queue.push($(this)); });
+                    next();
+
+                    $(document).on('click', '.fusewp-integration-status', function () {
+                        var $tile = $(this).closest('.fusewp-integration-tile');
+                        if ('checking' === $tile.attr('data-health')) return;
+                        $tile.data('announce', true);
+                        show($tile, 'checking');
+                        queue.push($tile);
+                        if (! busy) next();
+                    });
+                });
+            })(jQuery);
+        </script>
+        <?php
     }
 
     public function install_missing_db_tables()
@@ -234,7 +308,7 @@ class Settings extends AbstractSettingsPage
 
             check_admin_referer('fusewp_install_missing_db_tables');
 
-            delete_option('fwp_db_ver');
+            delete_option('fusewp_db_ver');
 
             CreateDBTables::make();
 

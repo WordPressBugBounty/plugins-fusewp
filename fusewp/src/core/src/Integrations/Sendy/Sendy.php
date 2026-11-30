@@ -133,10 +133,23 @@ class Sendy extends AbstractIntegration
             esc_html__('Enter Brand ID', 'fusewp'),
             esc_attr(fusewpVar($this->get_settings(), 'brand_id'))
         );
-        $html .= wp_nonce_field('fusewp_save_integration_settings');
+        $html .= wp_nonce_field('fusewp_save_integration_settings', '_wpnonce', true, false);
         $html .= sprintf('<input type="submit" class="button-primary" name="fusewp_sendy_save_settings" value="%s"></form>', esc_html__('Save Changes', 'fusewp'));
 
         return $html;
+    }
+
+    /**
+     * Its lists; a brand without any answers "No lists found", which isn't an error.
+     */
+    public function check_connection()
+    {
+        $response = $this->apiClass()->post('api/lists/get-lists.php', ['brand_id' => intval(fusewpVar($this->get_settings(), 'brand_id', ''))]);
+        $body     = trim((string)$response['body']);
+
+        $ok = fusewp_is_http_code_success($response['status']) && (is_array(json_decode($body, true)) || 'No lists found' === $body);
+
+        return $ok ? true : $this->connection_error($response['status'], $body);
     }
 
     public function get_email_list()
@@ -158,7 +171,7 @@ class Sendy extends AbstractIntegration
                 }
 
             } else {
-                fusewp_log_error($this->id, __METHOD__ . ':' . $response['body']);
+                fusewp_log_error($this->id, __METHOD__ . ':' . mb_substr(wp_strip_all_tags($response['body']), 0, 200));
             }
 
             return $list_array;

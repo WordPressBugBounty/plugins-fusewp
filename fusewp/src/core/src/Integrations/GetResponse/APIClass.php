@@ -69,7 +69,7 @@ class APIClass
                 $wp_args['body'] = json_encode($args);
                 break;
             case 'get':
-                $url = add_query_arg($args, $url);
+                $url = add_query_arg(urlencode_deep($args), $url);
                 break;
         }
 

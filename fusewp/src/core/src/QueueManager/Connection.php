@@ -92,15 +92,19 @@ class Connection extends DatabaseConnection
         // Update: it does not work in some sites. An alternative solution is setting "fusewp_remove_unsubscribe_sync_jobs_with_resubscribe_action" filter to FALSE
         $delay += (int)apply_filters('fusewp_queue_manager_default_delay_seconds', 0);
 
-        $result = $this->database->insert(
-            $this->jobs_table,
-            [
-                'job' => serialize($job),
-                'priority' => $priority,
-                'available_at' => $this->datetime($delay),
-                'created_at' => $this->datetime()
-            ]
-        );
+        $data = [
+            'job' => serialize($job),
+            'priority' => $priority,
+            'available_at' => $this->datetime($delay),
+            'created_at' => $this->datetime()
+        ];
+
+        // a bulk-sync job's rule, indexed (DB update 3) to count or cancel a rule's jobs.
+        $rule_id = absint($job->job_args['ru'] ?? 0);
+
+        if ($rule_id && \FuseWP\Core\Admin\BulkSyncHandler::has_rule_column()) $data['rule_id'] = $rule_id;
+
+        $result = $this->database->insert($this->jobs_table, $data);
 
         if (!$result) {
             return false;

@@ -4,8 +4,8 @@ Donate link: https://fusewp.com/pricing/
 Tags: google sheets, automation, marketing, mailchimp, membership
 Requires at least: 6.9
 Requires PHP: 8.0
-Tested up to: 7.1
-Stable tag: 1.1.27.1
+Tested up to: 7.2
+Stable tag: 1.1.27.2
 License: GPLv2 or later
 
 Subscribe WordPress users to CRM & email marketing software. Constant Contact, Mailchimp ActiveCampaign MailerLite Brevo Klaviyo AWeber HubSpot etc
@@ -220,27 +220,23 @@ Please visit the [plugin page](https://fusewp.com/?utm_source=wprepo&utm_medium=
 
 == Changelog ==
 
-= 1.1.27.1 =
-* Fixed a fatal error when the licence upgrader received array input.
-* Security: Added a nonce and capability check to the review-notice dismissal handler.
-* Security: Only administrators can now dismiss FuseWP admin notices.
-* Security: A failed licence-upgrade request no longer cancels an admin's pending upgrade token.
-* Security: Hardened WS Form bulk sync so stored submission data can no longer create PHP objects.
+= 1.1.27.2 =
+* Added more datacenters support to Zoho.
+* Improvements: Integration connection checks and safer bulk sync
+* Fixed: Stop Kit sync from re-sending confirmation emails to unsubscribed contacts
+* Security: Connecting or disconnecting an integration, and clearing its cache, now requires the Manage Options capability.
+* Security: Mailchimp data center, Zoho Campaigns location and Zoho CRM API domain are now validated so requests and tokens can't be sent to another host.
+* Security: On multisite, Sendy and ActiveCampaign API URLs can no longer point at internal addresses.
+* Security: Email addresses are now URL-encoded when sent to a provider, and contact lookups only use a contact whose email matches exactly.
+* Security: Opt-in consent is now tied to the email address it was given for.
+* Security: A logged-in user's opt-in consent no longer covers a different address typed into a form.
+* Security: A checkout opt-in tick only counts once the order, donation or booking is paid.
+* Security: The newsletter opt-in privacy export only lists the requester's own address.
+* Security: Groundhogg no longer moves unsubscribed, spam, bounced or blocked contacts back to subscribed.
+* Security: Mailchimp with "Sync Double Optin" on no longer skips the confirmation of a pending subscriber.
+* Security: Escaped the API key and secret fields, list names, destination labels, client names and account names shown in the admin.
+* Fixed: Integration settings forms printed their security nonce twice.
+* Fixed: A fatal error on the Campaign Monitor settings page when the API returned an unexpected reply.
 * Thanks to Nathan Cross (CyberBadger) for responsibly disclosing these issues.
-
-= 1.1.27.0 =
-* Premium: Added User Registration plugin integration
-* Premium: Added UsersWP plugin integration.
-* Added Opt-in checkbox: only sync contacts who consented.
-* Updated HubSpot API version to 2026-09.
-
-= 1.1.26.1.1 =
-* Improved security of license upgrader.
-
-= 1.1.26.1 =
-* Fixed: Uncaught TypeError: array_map(): Argument #2 ($array) must be of type array.
-* Added fusewp_sync_email_address filter in Formidable Forms sync.
-* Added filter: fusewp_sync_email_address.
-* Clear bulk-sync cache when the sync queue is deleted.
 
 See the [changelog file](https://plugins.svn.wordpress.org/fusewp/trunk/changelog.txt) for complete changelog information.
