@@ -242,7 +242,7 @@ abstract class AbstractSettingsPage
     {
         $sidebar_args = [
             [
-                'section_title' => esc_html__('Upgrade to Pro', 'fusewp'),
+                'section_title' => esc_html__('Upgrade to Premium', 'fusewp'),
                 'content'       => self::pro_upsell(),
             ],
             [
@@ -290,7 +290,7 @@ abstract class AbstractSettingsPage
 
         $content = '<p>';
         $content .= sprintf(
-            esc_html__('Enhance the power of FuseWP with the Pro version featuring integrations with many plugins. %sLearn more%s', 'fusewp'),
+            esc_html__('Enhance the power of FuseWP with the Premium version featuring integrations with many plugins. %sLearn more%s', 'fusewp'),
             '<a target="_blank" href="' . $upsell_url . '">', '</a>'
         );
         $content .= '</p>';
@@ -303,7 +303,7 @@ abstract class AbstractSettingsPage
 
         $content .= '</ul>';
 
-        $content .= '<a href="' . $upsell_url . '" target="__blank" class="button-primary">' . esc_html__('Get FuseWP Pro →', 'fusewp') . '</a>';
+        $content .= '<a href="' . $upsell_url . '" target="__blank" class="button-primary">' . esc_html__('Get FuseWP Premium →', 'fusewp') . '</a>';
 
         return $content;
     }

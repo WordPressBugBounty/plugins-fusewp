@@ -39,6 +39,9 @@ class Settings extends AbstractSettingsPage
         add_action('admin_init', [$this, 'oauth_disconnect_handler']);
         add_action('admin_init', [$this, 'clear_cache_handler']);
 
+        // a connect, disconnect or settings save starts from fresh lists and fields.
+        add_action('update_option_' . FUSEWP_SETTINGS_DB_OPTION_NAME, [__CLASS__, 'clear_changed_caches'], 10, 2);
+
         add_action('admin_menu', [$this, 'upsell_menu_item'], 9999);
         add_action('admin_head', [$this, 'style_upsell_menu_item']);
     }
@@ -142,12 +145,42 @@ class Settings extends AbstractSettingsPage
             $integration_id = sanitize_text_field($_GET['fusewp-integration-clear-cache']);
             check_admin_referer('fusewp_' . $integration_id . '_clear_cache', 'fwpnonce');
 
-            delete_transient('fusewp_' . $integration_id . '_email_list');
-
-            do_action('fusewp_cache_clearing_' . $integration_id);
+            self::clear_integration_cache($integration_id);
 
             wp_safe_redirect(FUSEWP_SETTINGS_GENERAL_SETTINGS_PAGE);
             exit;
+        }
+    }
+
+    /**
+     * What an integration has cached (its lists, fields, tags…), forgotten.
+     *
+     * @param string $integration_id
+     */
+    public static function clear_integration_cache($integration_id)
+    {
+        delete_transient('fusewp_' . $integration_id . '_email_list');
+
+        do_action('fusewp_cache_clearing_' . $integration_id);
+    }
+
+    /**
+     * Clears the cache of each integration whose settings changed: connected,
+     * disconnected or saved. A token refresh alone keeps it, or an integration
+     * that refreshes hourly would fetch its lists again every hour.
+     *
+     * @param mixed $old
+     * @param mixed $new
+     */
+    public static function clear_changed_caches($old, $new)
+    {
+        $tokens = array_flip(['access_token', 'refresh_token', 'expires_at', 'expires_in', 'token_type', 'created', 'expiration_date']);
+
+        foreach (array_keys(fusewp_get_registered_integrations()) as $id) {
+            $before = array_diff_key((array)fusewpVar((array)$old, $id, []), $tokens);
+            $after  = array_diff_key((array)fusewpVar((array)$new, $id, []), $tokens);
+
+            if ($before !== $after) self::clear_integration_cache($id);
         }
     }
 
@@ -331,8 +364,18 @@ class Settings extends AbstractSettingsPage
 
             $wpdb->query("DELETE FROM $jobs_table WHERE job LIKE '%fwp_bulk_syncing%'");
 
+            // and the queueing locks (a request that died leaves one for an hour), so a rule can be bulk-synced again.
+            $locks = $wpdb->get_col($wpdb->prepare(
+                "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",
+                $wpdb->esc_like(\FuseWP\Core\Admin\BulkSyncHandler::RULES) . '%' . $wpdb->esc_like('_queueing')
+            ));
+            foreach ($locks as $lock) delete_option($lock);
+
+            // nor is a sync completed by the clear: a completion held for a queueing run goes too.
+            delete_option(\FuseWP\Core\Admin\BulkSyncHandler::COMPLETION_HELD);
+
             // also delete processed cache
-            delete_option('fusewp_bulk_sync_processed_cache');
+            fusewp_clear_bulk_sync_processed();
 
             wp_safe_redirect(add_query_arg('settings-updated', 'true', FUSEWP_SETTINGS_GENERAL_SETTINGS_PAGE));
             exit;

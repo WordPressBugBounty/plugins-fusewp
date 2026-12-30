@@ -170,7 +170,8 @@ class SyncAction extends AbstractSyncAction
                 $this, $list_id, $email_address, $mappingUserDataEntity, $custom_fields, $tags, $old_email_address
             );
 
-            $contact = $this->find_subscriber_by_email($email_address);
+            // a failed lookup throws rather than reading as "not there" (a 404 is "not there").
+            $contact = $this->find_subscriber_by_email($email_address, true);
 
             $endpoint = $contact ? "subscribers/{$contact->id}" : 'subscribers';
             $method   = $contact ? 'patch' : 'post';
@@ -198,7 +199,7 @@ class SyncAction extends AbstractSyncAction
         }
     }
 
-    public function find_subscriber_by_email($email)
+    public function find_subscriber_by_email($email, $throw = false)
     {
         if ( ! empty($email)) {
 
@@ -209,6 +210,8 @@ class SyncAction extends AbstractSyncAction
                 return $response['body']->data;
 
             } catch (\Exception $e) {
+                // make_request() throws with the HTTP status as the code: 404 is "no such subscriber".
+                if ($throw && 404 != $e->getCode()) throw $e;
             }
         }
 
@@ -231,6 +234,9 @@ class SyncAction extends AbstractSyncAction
             return fusewp_is_http_code_success($response['status_code']);
 
         } catch (\Exception $e) {
+            // make_request() throws with the HTTP status as the code: 404 means they aren't there, so nothing to remove.
+            if (404 == $e->getCode()) return fusewp_nothing_to_remove();
+
             fusewp_log_error($this->senderInstance->id, __METHOD__ . ':' . $e->getMessage());
 
             return false;

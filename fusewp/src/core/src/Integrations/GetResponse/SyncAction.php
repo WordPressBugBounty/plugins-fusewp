@@ -203,7 +203,9 @@ class SyncAction extends AbstractSyncAction
 
         try {
 
-            $main_email = ! empty($old_email_address) ? $old_email_address : $email_address;
+            // GetResponse can't change a contact's email (its update has no email field): updating the old address's
+            // contact moved it to this list and never synced the new address. An email change syncs the new one as its own.
+            $main_email = $email_address;
 
             $parameters = [
                 'email'      => $email_address,
@@ -223,7 +225,8 @@ class SyncAction extends AbstractSyncAction
                 $this
             );
 
-            if ($contact_id = $this->getContactId($main_email)) {
+            // a failed lookup throws rather than reading as "not there", which would create a second contact.
+            if ($contact_id = $this->getContactId($main_email, true)) {
 
                 $response = $this->getResponseInstance->apiClass()->post(
                     "contacts/$contact_id",
@@ -254,9 +257,10 @@ class SyncAction extends AbstractSyncAction
     {
         try {
 
-            $contactId = $this->getContactId($email_address);
+            // a failed lookup throws (and fails the job); no contact means nothing to remove.
+            $contactId = $this->getContactId($email_address, true);
 
-            if ( ! $contactId) return false;
+            if ( ! $contactId) return fusewp_nothing_to_remove();
 
             if (apply_filters('fusewp_getresponse_delete_user_on_unsubscribe', false, $list_id, $email_address)) {
 
@@ -269,9 +273,9 @@ class SyncAction extends AbstractSyncAction
                 return fusewp_is_http_code_success($response['status_code']);
             }
 
-            $tag = $GLOBALS['fusewp_sync_destination'][$list_id]['tags'];
+            $tag = $GLOBALS['fusewp_sync_destination'][$list_id]['tags'] ?? '';
 
-            if ( ! $tag) return false;
+            if ( ! $tag) return fusewp_nothing_to_remove();
 
             $response = $this->getResponseInstance->apiClass()->make_request("contacts/$contactId");
 
@@ -292,12 +296,13 @@ class SyncAction extends AbstractSyncAction
             return fusewp_is_http_code_success($response['status_code']);
 
         } catch (\Exception $e) {
+            fusewp_log_error($this->getResponseInstance->id, __METHOD__ . ':' . $e->getMessage());
         }
 
         return false;
     }
 
-    protected function getContactId($email)
+    protected function getContactId($email, $throw = false)
     {
         try {
 
@@ -310,6 +315,7 @@ class SyncAction extends AbstractSyncAction
             }
 
         } catch (\Exception $e) {
+            if ($throw) throw $e;
         }
 
         return false;

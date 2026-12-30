@@ -2,6 +2,8 @@
 
 namespace FuseWP\Core\Integrations\CampaignMonitor;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\Custom;
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
@@ -9,8 +11,11 @@ use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Integrations\ContactFieldEntity;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
+    // contacts are per list (or record type): see EmailChangeLookupInterface.
+    const EMAIL_CHANGE_PER_LIST = true;
+
     protected $campaignmonitorInstance;
 
     /**
@@ -191,9 +196,18 @@ class SyncAction extends AbstractSyncAction
 
             $endpoint = "subscribers/$list_id.json";
 
-            if ($is_email_change) $endpoint .= "?email=" . rawurlencode($old_email_address);
+            try {
+                $apiClass->apiRequest($is_email_change ? $endpoint . '?email=' . rawurlencode($old_email_address) : $endpoint, $is_email_change ? 'PUT' : 'POST', $properties, ['Content-Type' => 'application/json']);
+            } catch (\Exception $e) {
+                // the old address isn't on the list (404, or 400 with Campaign Monitor's code 203 "Subscriber not in
+                // list"): add them under the new one. Any other error stands.
+                $http = $apiClass->getHttpClient();
+                $not_member = 404 == $http->getResponseHttpCode() ||
+                              (400 == $http->getResponseHttpCode() && 203 == (json_decode((string)$http->getResponseBody())->Code ?? 0));
+                if ( ! $is_email_change || ! $not_member) throw $e;
 
-            $apiClass->apiRequest($endpoint, $is_email_change ? 'PUT' : 'POST', $properties, ['Content-Type' => 'application/json']);
+                $apiClass->apiRequest($endpoint, 'POST', $properties, ['Content-Type' => 'application/json']);
+            }
 
             return fusewp_is_http_code_success($apiClass->getHttpClient()->getResponseHttpCode());
 
@@ -230,7 +244,37 @@ class SyncAction extends AbstractSyncAction
             return fusewp_is_http_code_success($apiClass->getHttpClient()->getResponseHttpCode());
 
         } catch (\Exception $e) {
+            // not on the list (404, or 400 with code 203 "Subscriber not in list"): nothing to unsubscribe.
+            if (isset($apiClass)) {
+                $http = $apiClass->getHttpClient();
+                if (404 == $http->getResponseHttpCode() ||
+                    (400 == $http->getResponseHttpCode() && 203 == (json_decode((string)$http->getResponseBody())->Code ?? 0))) {
+                    return fusewp_nothing_to_remove();
+                }
+            }
+
+            fusewp_log_error($this->campaignmonitorInstance->id, __METHOD__ . ':' . $e->getMessage());
+
             return false;
+        }
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        $api = $this->campaignmonitorInstance->apiClass();
+
+        try {
+            $response = $api->apiRequest("subscribers/$list_id.json?email=" . rawurlencode($email_address));
+
+            return ! empty($response->EmailAddress) ? $response->EmailAddress : false;
+        } catch (\Exception $e) {
+            // not on the list: 404, or 400 with Campaign Monitor's code 203 "Subscriber not in list".
+            $http = $api->getHttpClient();
+            if (404 == $http->getResponseHttpCode() || (400 == $http->getResponseHttpCode() && 203 == (json_decode((string)$http->getResponseBody())->Code ?? 0))) return false;
+            throw $e;
         }
     }
 }

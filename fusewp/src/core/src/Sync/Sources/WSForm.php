@@ -244,6 +244,9 @@ class WSForm extends AbstractSyncSource
 
                 if ( ! empty($integration)) {
                     $integration = fusewp_get_registered_sync_integrations($integration);
+
+                    if ( ! is_object($integration)) continue;
+
                     $sync_action = $integration->get_sync_action();
 
                     if ($integration instanceof IntegrationInterface) {

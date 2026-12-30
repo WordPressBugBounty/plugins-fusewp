@@ -206,6 +206,145 @@ function fusewp_content_http_redirect($myURL)
 }
 
 /**
+ * An address a user changed their email to that already belonged to another contact in the integration (eg.
+ * HubSpot refused the rename, 409). The user's later email change away from it must not rename that other
+ * person's contact to the user's new address, so it's remembered here: a keyed hash, never the address.
+ *
+ * @param string $integration_id
+ * @param string $email
+ */
+function fusewp_mark_email_not_owned($integration_id, $email)
+{
+    $hash = fusewp_not_owned_hash($integration_id, $email, true);
+
+    // an option of its own, not a transient: an object cache can't evict it, it doesn't expire, and two jobs
+    // marking at once can't overwrite each other.
+    if ('' !== $hash) add_option('fusewp_not_owned_' . $hash, 1, '', false);
+}
+
+/**
+ * The keyed hash of an integration and address (its own key, so a change of WordPress salts doesn't undo it).
+ */
+function fusewp_not_owned_hash($integration_id, $email, $create_key = false)
+{
+    $email = strtolower(trim((string)$email));
+
+    if ('' === $email) return '';
+
+    $key = get_option('fusewp_not_owned_key');
+
+    // no key yet: nothing was ever marked.
+    if ( ! $key && ! $create_key) return '';
+
+    if ( ! $key) {
+        $key = wp_generate_password(64, true, true);
+        add_option('fusewp_not_owned_key', $key, '', false);
+        $key = get_option('fusewp_not_owned_key'); // another request may have added it first
+    }
+
+    return substr(hash_hmac('sha256', $integration_id . '|' . $email, $key), 0, 40);
+}
+
+/**
+ * Whether an address was marked by fusewp_mark_email_not_owned().
+ *
+ * @param string $integration_id
+ * @param string $email
+ *
+ * @return bool
+ */
+function fusewp_is_email_not_owned($integration_id, $email)
+{
+    $hash = fusewp_not_owned_hash($integration_id, $email);
+
+    return '' !== $hash && (bool)get_option('fusewp_not_owned_' . $hash);
+}
+
+/**
+ * After an email change renamed a contact: its id, for a day, so another list's job or a retry of that change knows
+ * the contact now under the new address is the user's own.
+ */
+function fusewp_remember_email_rename($integration_id, $old_email, $new_email, $contact_id)
+{
+    set_transient(fusewp_email_rename_key($integration_id, $old_email, $new_email), (string)$contact_id, DAY_IN_SECONDS);
+}
+
+/**
+ * An email change found the new address already a contact: marked as not the user's (fusewp_mark_email_not_owned()),
+ * unless it's the very contact this change renamed.
+ */
+function fusewp_email_change_found_contact($integration_id, $old_email, $new_email, $contact_id)
+{
+    if ((string)get_transient(fusewp_email_rename_key($integration_id, $old_email, $new_email)) !== (string)$contact_id) {
+        fusewp_mark_email_not_owned($integration_id, $new_email);
+    }
+}
+
+function fusewp_email_rename_key($integration_id, $old_email, $new_email)
+{
+    return 'fusewp_' . $integration_id . '_renamed_' . md5(strtolower($old_email) . '|' . strtolower($new_email));
+}
+
+/**
+ * An unsubscribe with nothing to remove (not on the list, not in the CRM, no tags on the rule): the job is done, so
+ * true, and it's marked ($GLOBALS['fusewp_sync_nothing_to_remove']) so a caller can tell it from a removal.
+ *
+ * @return true
+ */
+function fusewp_nothing_to_remove()
+{
+    $GLOBALS['fusewp_sync_nothing_to_remove'] = true;
+
+    return true;
+}
+
+/**
+ * Some platforms answer an unsubscribe from a deleted list with success, so a rule pointing at a deleted list looks
+ * fine. After an unsubscribe, at most once a day per list, check the list still exists and log it when it doesn't.
+ *
+ * @param \FuseWP\Core\Integrations\AbstractIntegration $integration
+ * @param string $list_id a key of $integration->get_email_list(), which rules and steps pick lists from
+ */
+function fusewp_warn_if_list_gone($integration, $list_id)
+{
+    // where the list can't be checked this way: Kit and ConvertKit unsubscribes remove tags (the list is a form);
+    // Beehiiv's lists always include "all"; old HubSpot list ids predate the v3_ keys its lists use.
+    $skip = apply_filters('fusewp_list_gone_check_skip', ['convertkit', 'convertkit_v4', 'beehiiv'], $integration, $list_id);
+
+    if (in_array($integration->id, (array)$skip, true)) return;
+
+    if ('hubspot' === $integration->id && 0 !== strpos((string)$list_id, 'v3_')) return;
+
+    $hash = md5($integration->id . '|' . $list_id);
+    $key  = 'fusewp_list_checked_' . $hash;
+
+    if ('' === (string)$list_id || get_transient($key)) return;
+
+    set_transient($key, 1, DAY_IN_SECONDS);
+
+    $lists = $integration->get_email_list();
+
+    // no lists back is a failed lookup, not proof the list is gone.
+    if ( ! is_array($lists) || empty($lists) || isset($lists[$list_id])) {
+        delete_transient('fusewp_list_missing_' . $hash);
+        return;
+    }
+
+    // lists fetched a page at a time can come back short when a page fails: warn when it's missing on two checks.
+    if ( ! get_transient('fusewp_list_missing_' . $hash)) {
+        set_transient('fusewp_list_missing_' . $hash, 1, 3 * DAY_IN_SECONDS);
+        return;
+    }
+
+    fusewp_log_error($integration->id, sprintf(
+        /* translators: 1: list ID, 2: integration name */
+        __('List %1$s no longer exists in %2$s, so removing contacts from it does nothing. Pick another list in the sync rule that uses it.', 'fusewp'),
+        $list_id,
+        $integration->title
+    ));
+}
+
+/**
  * @param string $integration_id
  * @param string $error
  *
@@ -350,7 +489,9 @@ function fusewp_sync_delete_rule($rule_id)
     );
 
     // its last bulk sync, so a rule given this id later doesn't show it.
-    if ($result) delete_option(\FuseWP\Core\Admin\BulkSyncHandler::RULES . absint($rule_id));
+    if ($result) {
+        foreach (['', '_queued', '_queueing'] as $suffix) delete_option(\FuseWP\Core\Admin\BulkSyncHandler::RULES . absint($rule_id) . $suffix);
+    }
 
     return $result;
 }
@@ -736,4 +877,32 @@ function fusewp_country_name_to_code($country_name, $iso_type = 'alpha-2')
     $countries_array = fusewp_countries_array($iso_type);
 
     return array_search($country_name, $countries_array);
+}
+
+/**
+ * The transient marking a bulk-synced record (its cache key) as done, so a bulk sync run again within the day skips it.
+ * Keyed by a generation that clearing them raises: an object cache's copies can't be listed to delete.
+ */
+function fusewp_bulk_sync_processed_key($cache_key)
+{
+    return 'fusewp_bsp_' . md5(absint(get_option('fusewp_bulk_sync_processed_gen', 0)) . '|' . $cache_key);
+}
+
+/**
+ * Forget which records bulk sync processed (Clear bulk sync queue).
+ */
+function fusewp_clear_bulk_sync_processed()
+{
+    global $wpdb;
+
+    update_option('fusewp_bulk_sync_processed_gen', absint(get_option('fusewp_bulk_sync_processed_gen', 0)) + 1, false);
+
+    // the old generation's rows, rather than wait for them to expire.
+    $wpdb->query($wpdb->prepare(
+        "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+        $wpdb->esc_like('_transient_fusewp_bsp_') . '%',
+        $wpdb->esc_like('_transient_timeout_fusewp_bsp_') . '%'
+    ));
+
+    delete_option('fusewp_bulk_sync_processed_cache');
 }

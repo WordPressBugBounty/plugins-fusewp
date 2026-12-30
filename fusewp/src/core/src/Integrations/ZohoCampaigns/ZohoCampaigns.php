@@ -21,6 +21,10 @@ class ZohoCampaigns extends AbstractIntegration
 
         $this->adminSettingsPageInstance = new AdminSettingsPage($this);
 
+        add_action('fusewp_cache_clearing_' . $this->id, function () {
+            delete_transient('zohocampaigns_contact_fields');
+        });
+
         parent::__construct();
     }
 
@@ -132,7 +136,7 @@ class ZohoCampaigns extends AbstractIntegration
     {
         $response = $this->apiClass()->apiRequest('getmailinglists?resfmt=JSON', 'GET', ['range' => 1, 'fromindex' => 1]);
 
-        return isset($response->status) && 'error' === $response->status ? $this->connection_error(fusewpVar((array)$response, 'code', 0), $response) : true;
+        return isset($response->status) && 'error' === $response->status ? $this->connection_error(fusewpVar((array)$response, 'Code', fusewpVar((array)$response, 'code', 0)), $response) : true;
     }
 
     public function get_email_list()

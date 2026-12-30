@@ -35,7 +35,7 @@
                 text = picked ? String(i18n.some).replace('%1$s', picked).replace('%2$s', $forms.find('option').length) : i18n.none;
             }
 
-            text += ' · ' + ($.trim($p.find('input[name$="[label]"]').val()) ? i18n.label : i18n['default']);
+            text += ' · ' + (($p.find('input[name$="[label]"]').val() || '').trim() ? i18n.label : i18n['default']);
 
             $row.find('.js-summary').text(text);
         };

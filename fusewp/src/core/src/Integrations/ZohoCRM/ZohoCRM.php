@@ -209,6 +209,7 @@ class ZohoCRM extends AbstractIntegration
 
             if ($result) {
                 $expires_at = $this->oauth_expires_at_transform($result['data']['expires_at']);
+                $api_domain = $result['data']['api_domain'] ?? $api_domain;
 
                 $option_name = FUSEWP_SETTINGS_DB_OPTION_NAME;
                 $old_data    = get_option($option_name, []);
@@ -217,7 +218,7 @@ class ZohoCRM extends AbstractIntegration
                 // when a token is refreshed, zoho doesn't include a new refresh token as it never expires unless it was revoked.
                 // And in that case, the user will re-authorize fusewp to generate a new token
                 $old_data[$this->id]['expires_at'] = $expires_at;
-                $old_data[$this->id]['api_domain'] = $result['data']['api_domain'];
+                $old_data[$this->id]['api_domain'] = $api_domain;
 
                 update_option($option_name, $old_data);
 
@@ -226,13 +227,13 @@ class ZohoCRM extends AbstractIntegration
                         'zoho.access_token'    => $result['data']['access_token'],
                         'zoho.refresh_token'   => $refresh_token,
                         'zoho.expires_at'      => $expires_at,
-                        'zoho.api_domain'      => $result['data']['api_domain'],
+                        'zoho.api_domain'      => $api_domain,
                         'zoho.location'        => $location,
                         'zoho.accounts_server' => $accounts_server
                     ])
                 );
 
-                $instance->apiBaseUrl = $api_domain . '/crm/v3/';
+                $instance->apiBaseUrl = $api_domain . '/crm/v6/';
             }
         }
 

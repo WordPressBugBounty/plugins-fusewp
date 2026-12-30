@@ -2,13 +2,15 @@
 
 namespace FuseWP\Core\Integrations\BentoNow;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\Custom;
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
 use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
     protected $bentoNowInstance;
 
@@ -188,6 +190,12 @@ class SyncAction extends AbstractSyncAction
 
                 } catch (\Exception $e) {
                     fusewp_log_error($this->bentoNowInstance->id, __METHOD__ . ': Failed to change email - ' . $e->getMessage() . '|' . $func_args);
+
+                    // Bento couldn't be reached or failed (no HTTP status, a timeout, a rate limit or a 5xx): stop
+                    // here, or the import below would add the new address as a second subscriber. Other 4xx (eg. no
+                    // subscriber under the old address) fall through and add the new one.
+                    $code = (int)$e->getCode();
+                    if ($code < 400 || $code >= 500 || in_array($code, [408, 429])) throw $e;
                 }
             }
 
@@ -231,5 +239,15 @@ class SyncAction extends AbstractSyncAction
 
             return false;
         }
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        $response = $this->bentoNowInstance->apiClass()->make_request('fetch/subscribers', ['email' => $email_address]);
+
+        return $response['body']['data']['id'] ?? false;
     }
 }

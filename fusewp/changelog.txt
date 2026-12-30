@@ -1,5 +1,57 @@
 == Changelog ==
 
+= 1.1.28.0 =
+* Fixed: activating FuseWP from WP-CLI, as some hosts' installers do, now creates its database tables straight away instead of waiting for an admin to open wp-admin.
+* Fixed: HubSpot no longer creates a second contact when a user changes their email address.
+* Security: when a user changes their email to an address that's already another contact in the connected CRM or email platform, a later email change no longer moves that contact to the user's new address. This now covers every integration that updates contacts on an email change. Sites can turn email-change updates off with the fusewp_sync_update_contact_on_email_change filter.
+* Fixed: a GetResponse email change updated the contact under the old address and moved it to the rule's list, instead of syncing the new address. GetResponse can't change a contact's email, so the new address is now synced as its own contact.
+* Fixed: a user who changed their email twice before the sync queue ran could end up as two contacts, when the first change's sync was waiting for a retry.
+* Fixed: the "bulk sync completed" notice never showed when the last record of a bulk sync failed.
+* Fixed: ActiveCampaign sync no longer fails on an email change when the old address isn't in ActiveCampaign yet.
+* Fixed: FluentCRM, MailPoet, Omnisend and Engage now move the existing contact to a user's new email address instead of creating a second contact. The move is skipped while a confirmation email is due for the new address (FuseWP's FluentCRM double opt-in, or MailPoet's sign-up confirmation), and MailPoet keeps its own WordPress users' subscribers up to date itself.
+* Fixed: unsubscribing someone who isn't in MailPoet no longer stops the sync with an error.
+* Fixed: Zoho CRM's own workflow rules now run for synced records in the free version, and FuseWP keeps using the right Zoho API address after Zoho renews its access token.
+* Fixed: users synced to an "Any Roles" destination are no longer removed straight after their role changes.
+* Fixed: unsubscribing someone who isn't in FluentCRM no longer stops the sync with an error.
+* Fixed: when a CRM or email platform can't be reached during an email change or sync, FuseWP no longer creates a second contact (HighLevel, Keap, Zoho CRM, MailerLite, Encharge, Copper, EmailOctopus, Klaviyo, GetResponse, BirdSend, AWeber and Bento). The sync is retried instead.
+* Fixed: Brevo and Campaign Monitor no longer fail on an email change for someone who was never synced, and Klaviyo checks the new address before creating a profile.
+* Fixed: after an email change, a later AWeber sync for the old address can no longer update the moved subscriber.
+* Fixed: removing someone from a list or tag no longer reports a failure when there's nothing to remove, such as no tags set or the person isn't in the CRM.
+* Fixed: removing a contact from a Constant Contact list sent the contact in the wrong format, and ConvertKit tag removals that failed were reported as done.
+* Fixed: Omnisend, Beehiiv and Sender no longer create a second contact when the platform can't be reached during a sync.
+* Fixed: removing someone who isn't in ActiveCampaign, HubSpot, Campaign Monitor, Brevo, EmailOctopus, Encharge or Sender no longer reports a failure.
+* Fixed: someone who joined and then left a list before FuseWP's background sync ran could stay subscribed. The newest change now wins.
+* Fixed: losing a user role, or switching between two roles, no longer removes someone from a list another of their roles also syncs to.
+* Fixed: a membership plugin that saves the profile and then swaps the user's role (eg. MemberPress) could leave them on the old role's list.
+* Fixed: Gravity Forms bulk sync now adds paid entries to "After Form Submission" lists and refunded entries to "After Payment Refund" lists.
+* Fixed: Forminator no longer syncs spam entries, saved drafts or abandoned partial entries.
+* Fixed: the Forminator "Entry ID" field was always empty.
+* Fixed: Forminator forms using Stripe Checkout now sync once the payment goes through, not when the form is submitted, so abandoned and failed payments are no longer synced.
+* Improved: a Gravity Forms refund takes the person off the rule's "After Successful Payment" lists.
+* Fixed: removing a MailerLite subscriber who isn't in the group counted as a failure.
+* Fixed: removing a contact who isn't in the Google Sheet counted as a failure.
+* Fixed: removing a Sendy subscriber who isn't on the list counted as a failure.
+* Fixed: when ActiveCampaign, Constant Contact, Copper, HighLevel, HubSpot, Keap, Mailchimp, Zoho Campaigns or Zoho CRM returned an unexpected response, the sync could stop with a PHP error instead of logging what went wrong.
+* Fixed: Drip sync errors were logged without the platform's message.
+* Fixed: after a person's data is erased (Tools » Erase Personal Data), "Existing Contacts" no longer syncs them again without a new tick.
+* Fixed: a sync rule pointing at an integration that is no longer set up could stop the sync with a PHP error; it's now skipped.
+* Fixed: form submissions could be processed more than once in the same request.
+* Fixed: clicking Bulk Sync again while a large rule was still queueing started a second run, and Cancel didn't stop a run that was still queueing.
+* Fixed: a Google Sheets rule with no sheet chosen now writes to the spreadsheet's first sheet.
+* Fixed: an integration's lists and fields now refresh when it's connected, disconnected or its settings are saved, so sync rules don't offer an old account's lists.
+* Fixed: Zoho Campaigns connection errors now show Zoho's error code.
+* Improved: faster sync queue processing on sites with many scheduled jobs.
+* Fixed: Beehiiv and Encharge settings text can now be translated.
+* Improved: the sync log notes when a sync rule removes contacts from a list that no longer exists.
+* Fixed: on sites with a persistent object cache, "Remove Data on Uninstall" could leave each sync rule's bulk sync record cached.
+* Improved: "Remove Data on Uninstall" now also removes FuseWP's scheduled tasks, cached data and the opt-in tick saved on orders, donations and bookings.
+* Fixed: PHP warnings logged on every sync to Zoho CRM, HubSpot, Keap, HighLevel, Groundhogg and Ortto in the free version, to Salesforce when a rule has no topics, and to Kit, Flodesk and Copper when a rule maps no first or last name.
+* Fixed: Ortto logged PHP warnings and sent a request it didn't need after every sync when a rule had no organization.
+* Fixed: when AWeber, BirdSend, Constant Contact, HighLevel, HubSpot, Keap, Zoho CRM or Zoho Campaigns renewed its access token and the answer had no new token, FuseWP saved an empty token. It now counts as a failed renewal.
+* Fixed: removing a contact from a Google Sheet with more than 26 columns cleared the wrong range.
+* Fixed: PHP 8.5 and 8.6 deprecation notices.
+* Tweak: updated Select2 to 4.2.0 and fixed jQuery Migrate warnings on FuseWP's admin screens.
+
 = 1.1.27.2 =
 * Added more datacenters support to Zoho.
 * Improvements: Integration connection checks and safer bulk sync

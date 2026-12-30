@@ -2,6 +2,8 @@
 
 namespace FuseWP\Core\Integrations\ActiveCampaign;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\Custom;
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
@@ -9,7 +11,7 @@ use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Integrations\ContactFieldEntity;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
     protected $activecampaignInstance;
 
@@ -236,9 +238,11 @@ class SyncAction extends AbstractSyncAction
                 $this, $list_id, $email_address, $mappingUserDataEntity, $custom_fields, $tags, $old_email_address
             );
 
-            if ( ! empty($old_email_address) && $email_address != $old_email_address) {
+            // with no contact under the old address, contact/sync below creates or updates by the new one. find_contact_id()
+            // throws on an API error, so a failed lookup fails the job instead of making a second contact.
+            $contact_id = ! empty($old_email_address) && $email_address != $old_email_address ? $this->find_contact_id($old_email_address) : false;
 
-                $contact_id = $this->get_contact_id_by_email($old_email_address);
+            if ($contact_id) {
 
                 $response = $this->activecampaignInstance->apiClass()->make_request(
                     sprintf('contacts/%d', $contact_id),
@@ -279,7 +283,7 @@ class SyncAction extends AbstractSyncAction
                 return true;
             }
 
-            throw new \Exception(__METHOD__ . ':' . is_string($response) ? $response : wp_json_encode($response));
+            throw new \Exception(__METHOD__ . ':' . (is_string($response) ? $response : wp_json_encode($response)));
 
         } catch (\Exception $e) {
             fusewp_log_error($this->activecampaignInstance->id, __METHOD__ . ':' . $e->getMessage() . '|' . $func_args);
@@ -293,31 +297,16 @@ class SyncAction extends AbstractSyncAction
      */
     public function unsubscribe_user($list_id, $email_address)
     {
-        $contact_id = $this->get_contact_id_by_email($email_address);
-
-        if ($contact_id) {
-            return $this->update_contact_to_list($contact_id, $list_id, 'unsubscribe');
-        }
-
-        return false;
-    }
-
-    protected function get_contact_id_by_email($email_address)
-    {
         try {
-
-            $response = $this->activecampaignInstance->apiClass()->make_request('contacts', ['email' => $email_address]);
-
-            $contact = fusewp_find_record_by_email($response['body']->contacts ?? [], $email_address);
-
-            if (isset($contact->id)) {
-                return $contact->id;
-            }
-
+            // a failed lookup throws (and fails the job); no contact means nothing to unsubscribe.
+            $contact_id = $this->find_contact_id($email_address);
         } catch (\Exception $e) {
+            fusewp_log_error($this->activecampaignInstance->id, __METHOD__ . ':' . $e->getMessage());
+
+            return false;
         }
 
-        return false;
+        return $contact_id ? $this->update_contact_to_list($contact_id, $list_id, 'unsubscribe') : fusewp_nothing_to_remove();
     }
 
     /**
@@ -421,5 +410,34 @@ class SyncAction extends AbstractSyncAction
 
             return false;
         }
+    }
+
+    /**
+     * Looks a contact up by email; an API error throws instead of
+     * reading as "no such contact".
+     *
+     * @return string|false
+     * @throws \Exception
+     */
+    protected function find_contact_id($email_address)
+    {
+        $response = $this->activecampaignInstance->apiClass()->make_request('contacts', ['email' => $email_address]);
+
+        if ( ! fusewp_is_http_code_success($response['status'])) {
+            throw new \Exception(is_string($response['body']) ? $response['body'] : wp_json_encode($response['body']));
+        }
+
+        // the search matches partly: only the contact whose email is this one.
+        $contact = fusewp_find_record_by_email($response['body']->contacts ?? [], $email_address);
+
+        return $contact->id ?? false;
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        return $this->find_contact_id($email_address);
     }
 }

@@ -88,9 +88,9 @@ class PaymentCheckpoints
         if (in_array($source, ['givewp_donations', 'givewp_subscriptions'], true)) {
 
             // a subscription takes its first donation's tick.
-            if (is_a($extras, '\Give_Subscription')) {
+            if ($extras instanceof \Give_Subscription) {
                 $id = absint($extras->parent_payment_id ?? 0);
-            } elseif (is_a($extras, '\Give_Payment')) {
+            } elseif ($extras instanceof \Give_Payment) {
                 $id = absint($extras->ID ?? 0);
             }
 
@@ -118,7 +118,7 @@ class PaymentCheckpoints
             return $has_consent;
         }
 
-        return OptinCheckbox::grandfather_existing() && $date && $date < OptinCheckbox::enabled_at();
+        return OptinCheckbox::is_grandfathered($date, (string)($item['email_address'] ?? ''));
     }
 
     /* ------------------------------------------------------------------

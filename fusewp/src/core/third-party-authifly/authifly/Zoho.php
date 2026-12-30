@@ -5,6 +5,7 @@ namespace Authifly\Provider;
 use Authifly\Adapter\OAuth2;
 use Authifly\Data;
 use Authifly\Exception\InvalidAccessTokenException;
+use Authifly\Exception\UnexpectedValueException;
 
 /**
  * Class Zoho
@@ -13,6 +14,26 @@ use Authifly\Exception\InvalidAccessTokenException;
  */
 class Zoho extends OAuth2
 {
+    /**
+     * Zoho's own accounts servers, by data center. Tokens are only ever requested from one of these.
+     *
+     * @see https://www.zoho.com/accounts/protocol/oauth/multi-dc.html
+     */
+    const ACCOUNTS_SERVERS = [
+        'us'   => 'https://accounts.zoho.com',
+        'eu'   => 'https://accounts.zoho.eu',
+        'inec' => 'https://accounts.zohohq.in',
+        'ae'   => 'https://accounts.zoho.ae',
+        'au'   => 'https://accounts.zoho.com.au',
+        'sg'   => 'https://accounts.zoho.sg',
+        'in'   => 'https://accounts.zoho.in',
+        'cn'   => 'https://accounts.zoho.com.cn',
+        'jp'   => 'https://accounts.zoho.jp',
+        'uk'   => 'https://accounts.zoho.uk',
+        'ca'   => 'https://accounts.zohocloud.ca',
+        'sa'   => 'https://accounts.zoho.sa',
+    ];
+
     /**
      * {@inheritdoc
      *
@@ -101,7 +122,14 @@ class Zoho extends OAuth2
          * @see https://www.zoho.com/accounts/protocol/oauth/multi-dc/client-authorization.html
          * @see https://www.zoho.com/accounts/protocol/oauth/web-apps/access-token.html
          */
-        $this->accessTokenUrl                  = $_GET['accounts-server'] . '/oauth/v2/token';
+        $accounts_server = $_GET['accounts-server'] ?? '';
+
+        // the client secret is sent to this address, so it has to be one of Zoho's own.
+        if ( ! in_array($accounts_server, self::ACCOUNTS_SERVERS, true)) {
+            throw new UnexpectedValueException('Unknown Zoho accounts server.');
+        }
+
+        $this->accessTokenUrl                  = $accounts_server . '/oauth/v2/token';
         $this->tokenExchangeParameters['code'] = $code;
 
         //if (isset($_GET['location']) && $_GET['location'] != 'us') {
@@ -191,20 +219,7 @@ class Zoho extends OAuth2
 
             /** @see https://www.zoho.com/accounts/protocol/oauth/multi-dc.html */
             /** @see https://www.zoho.com/crm/developer/docs/api/v2/refresh.html */
-            $accessTokenUrl = match ($_GET['location']) {
-                'eu' => 'https://accounts.zoho.eu/oauth/v2/token',
-                'inec' => 'https://accounts.zohohq.in/oauth/v2/token',
-                'ae' => 'https://accounts.zoho.ae/oauth/v2/token',
-                'au' => 'https://accounts.zoho.com.au/oauth/v2/token',
-                'sg' => 'https://accounts.zoho.sg/oauth/v2/token',
-                'in' => 'https://accounts.zoho.in/oauth/v2/token',
-                'cn' => 'https://accounts.zoho.com.cn/oauth/v2/token',
-                'jp' => 'https://accounts.zoho.jp/oauth/v2/token',
-                'uk' => 'https://accounts.zoho.uk/oauth/v2/token',
-                'ca' => 'https://accounts.zohocloud.ca/oauth/v2/token',
-                'sa' => 'https://accounts.zoho.sa/oauth/v2/token',
-                default => 'https://accounts.zoho.com/oauth/v2/token',
-            };
+            $accessTokenUrl = (self::ACCOUNTS_SERVERS[$_GET['location']] ?? self::ACCOUNTS_SERVERS['us']) . '/oauth/v2/token';
         }
 
         $this->tokenRefreshParameters = ! empty($parameters)

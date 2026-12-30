@@ -2,6 +2,8 @@
 
 namespace FuseWP\Core\Integrations\OrttoCRM;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\Custom;
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
@@ -10,7 +12,7 @@ use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Integrations\ContactFieldEntity as CFE;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
     protected $orttocrmInstance;
 
@@ -206,7 +208,7 @@ class SyncAction extends AbstractSyncAction
             $merge_by = ['str::email'];
 
             if ($is_email_change) {
-                if ($contact = $this->find_contact_by_email($old_email_address)) {
+                if ($contact = $this->find_contact_by_email($old_email_address, true)) { // a failed lookup throws: no second contact
                     $fields['str::person_id'] = $contact['id'];
                     // person_id merge key can only be used alone, that's why we override and not update
                     $merge_by = ['str::person_id'];
@@ -233,22 +235,23 @@ class SyncAction extends AbstractSyncAction
 
             if (fusewp_is_http_code_success($response['status_code'])) {
 
-                $organization = $GLOBALS['fusewp_sync_destination'][$list_id]['organization'];
+                $organization = $GLOBALS['fusewp_sync_destination'][$list_id]['organization'] ?? null;
+                $person_id    = $response['body']['people'][0]['person_id'] ?? null;
 
-                try {
+                // only when the rule names an organization and Ortto said who the person is.
+                if ( ! empty($organization) && ! empty($person_id)) {
 
-                    $org_params = [
-                        'inclusion_ids'   => [
-                            $response['body']['people'][0]['person_id']
-                        ],
-                        'organization_id' => $organization,
-                    ];
+                    try {
 
-                    $this->orttocrmInstance->apiClass()->make_request('organizations/contacts/add', $org_params, 'put');
+                        $this->orttocrmInstance->apiClass()->make_request('organizations/contacts/add', [
+                            'inclusion_ids'   => [$person_id],
+                            'organization_id' => $organization,
+                        ], 'put');
 
-                } catch (\Exception $e) {
+                    } catch (\Exception $e) {
 
-                    fusewp_log_error($this->orttocrmInstance->id, __METHOD__ . ':' . $e->getMessage() . '|' . $func_args);
+                        fusewp_log_error($this->orttocrmInstance->id, __METHOD__ . ':' . $e->getMessage() . '|' . $func_args);
+                    }
                 }
             }
 
@@ -267,7 +270,7 @@ class SyncAction extends AbstractSyncAction
      *
      * @return mixed|null
      */
-    public function find_contact_by_email($email_address)
+    public function find_contact_by_email($email_address, $throw = false)
     {
         try {
             $response = $this->orttocrmInstance->apiClass()->post('person/get', [
@@ -290,6 +293,8 @@ class SyncAction extends AbstractSyncAction
         } catch (\Exception $e) {
 
             fusewp_log_error($this->orttocrmInstance->id, __METHOD__ . ':' . $e->getMessage());
+
+            if ($throw) throw $e;
 
             return false;
         }
@@ -327,5 +332,15 @@ class SyncAction extends AbstractSyncAction
 
             return false;
         }
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        $person = $this->find_contact_by_email($email_address, true);
+
+        return $person['id'] ?? false;
     }
 }

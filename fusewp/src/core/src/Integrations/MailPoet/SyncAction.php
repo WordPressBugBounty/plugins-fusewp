@@ -167,6 +167,8 @@ class SyncAction extends AbstractSyncAction
                 'schedule_welcome_email' => $sendWelcomeEmail
             ];
 
+            if ( ! empty($old_email_address)) $this->move_subscriber_email($mailpoet_api, $old_email_address, $email_address);
+
             try {
                 // Check if subscriber exists. If subscriber doesn't exist an exception is thrown
                 $subscriber = $mailpoet_api->getSubscriber($email_address);
@@ -192,6 +194,47 @@ class SyncAction extends AbstractSyncAction
     }
 
     /**
+     * An email change: renames the subscriber under the old address, so it keeps its lists and stats. When a
+     * subscriber already has the new address it isn't touched here (the sync below updates it) and the address is
+     * marked as not the user's (fusewp_email_change_found_contact()), unless it's linked to that user. Left to MailPoet: subscribers linked to a
+     * WordPress user (it changes their email itself, and its API won't), and every rename while its sign-up
+     * confirmation is on, so the new address is confirmed as before.
+     */
+    protected function move_subscriber_email($mailpoet_api, $old_email_address, $email_address)
+    {
+        $find = function ($email) use ($mailpoet_api) {
+            try {
+                return $mailpoet_api->getSubscriber($email);
+            } catch (\MailPoet\API\MP\v1\APIException $e) {
+                if (\MailPoet\API\MP\v1\APIException::SUBSCRIBER_NOT_EXISTS === $e->getCode()) return false;
+                throw $e;
+            }
+        };
+
+        if ($existing = $find($email_address)) {
+            // MailPoet moves a WordPress user's subscriber itself when they change their email: theirs, not marked.
+            $user = get_user_by('email', $email_address);
+
+            if ( ! $user || (int)$existing['wp_user_id'] !== $user->ID) {
+                fusewp_email_change_found_contact($this->mailpoetInstance->id, $old_email_address, $email_address, $existing['id']);
+            }
+
+            return;
+        }
+
+        $subscriber = $find($old_email_address);
+
+        if (empty($subscriber['id']) || ! empty($subscriber['wp_user_id'])) return;
+
+        if (\MailPoet\Settings\SettingsController::getInstance()->get('signup_confirmation.enabled')) return;
+
+        // only the email: a required custom field it doesn't send mustn't stop it.
+        $mailpoet_api->updateSubscriber($subscriber['id'], ['email' => $email_address], ['skip_unsent_required_custom_fields' => true]);
+
+        fusewp_remember_email_rename($this->mailpoetInstance->id, $old_email_address, $email_address, $subscriber['id']);
+    }
+
+    /**
      * @param $list_id
      * @param $email_address
      *
@@ -205,6 +248,9 @@ class SyncAction extends AbstractSyncAction
 
             return true;
         } catch (\Exception $e) {
+            // not a subscriber: nothing to remove, as for the other integrations.
+            if ($e instanceof \MailPoet\API\MP\v1\APIException && \MailPoet\API\MP\v1\APIException::SUBSCRIBER_NOT_EXISTS === $e->getCode()) return fusewp_nothing_to_remove();
+
             fusewp_log_error($this->mailpoetInstance->id, __METHOD__ . ':' . $e->getMessage());
 
             return false;

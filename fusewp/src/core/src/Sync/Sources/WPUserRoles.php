@@ -41,6 +41,38 @@ class WPUserRoles extends AbstractSyncSource
             }
 
         }, 99, 3);
+
+        add_filter('fusewp_sync_queue_should_process', [$this, 'still_has_role'], 10, 2);
+    }
+
+    /**
+     * A subscribe queued while the user had a role, eg. by a profile save just before a membership plugin swaps the
+     * role, is skipped if the role is gone by the time it runs. The queue drops it for a newer unsubscribe, but only
+     * among the jobs it looks at, so a busy queue could still run it after the unsubscribe.
+     *
+     * @param bool $should_process
+     * @param array $item queue job
+     *
+     * @return bool
+     */
+    public function still_has_role($should_process, $item)
+    {
+        if ( ! $should_process || fusewpVar($item, 'source_id') != $this->id || fusewpVar($item, 'action') != 'subscribe_user') return $should_process;
+
+        $role    = $item['destination']['destination_item'] ?? '';
+        $user_id = $item['extras']->ID ?? 0;
+
+        // an email change still runs: skipped, the contact would keep the old address.
+        if ('' === $role || 'any' === $role || ! $user_id || '' !== SyncQueueHandler::old_email_to_send($item)) return $should_process;
+
+        $user = get_userdata($user_id);
+
+        // the user is gone (their deletion queued the unsubscribe), or no longer has the role.
+        if ($user && in_array($role, (array)apply_filters('fusewp_user_sync_roles', $user->roles, $user_id, self::SUBSCRIBE_ACTION), true)) return true;
+
+        do_action('fusewp_sync_skipped', $item, $user ? 'role_removed' : 'user_deleted');
+
+        return false;
     }
 
     public function user_register_callback($user_id)
@@ -52,9 +84,15 @@ class WPUserRoles extends AbstractSyncSource
 
     public function profile_update_callback($user_id, $old_user_data)
     {
-        $this->sync_user($user_id, self::SUBSCRIBE_ACTION, $old_user_data->user_email);
+        $user = get_userdata($user_id);
 
-        do_action('fusewp_profile_update', $user_id);
+        // only a changed email is an "old email": one that didn't change would also make the job look like a
+        // rename, which the queue's dedupe never removes.
+        $old_email = $user && 0 !== strcasecmp($old_user_data->user_email, $user->user_email) ? $old_user_data->user_email : '';
+
+        $this->sync_user($user_id, self::SUBSCRIBE_ACTION, $old_email);
+
+        do_action('fusewp_profile_update', $user_id, $old_email);
     }
 
     public function delete_user_callback($user_id)
@@ -129,7 +167,8 @@ class WPUserRoles extends AbstractSyncSource
 
         $user_roles = apply_filters('fusewp_user_sync_roles', ! empty($role) ? [$role] : $user->roles, $user_id, $action);
 
-        $user_roles[] = 'any';
+        // losing one role isn't leaving the site: "Any Roles" only unsubscribes a deleted user.
+        if (self::SUBSCRIBE_ACTION == $action || empty($role)) $user_roles[] = 'any';
 
         $rule = fusewp_sync_get_rule_by_source($this->id);
 
@@ -141,9 +180,25 @@ class WPUserRoles extends AbstractSyncSource
 
         if (is_array($destinations) && ! empty($destinations)) {
 
+            // losing one role: keep the lists that a role the user still has (or "Any Roles") also syncs to.
+            $kept_lists = [];
+
+            if (self::UNSUBSCRIBE_ACTION == $action && ! empty($role)) {
+
+                $remaining_roles = array_merge(array_diff((array)$user->roles, [$role]), ['any']);
+
+                foreach ($destinations as $destination) {
+                    if (in_array($destination['destination_item'] ?? '', $remaining_roles, true)) {
+                        $kept_lists[] = $this->destination_list_key($destination);
+                    }
+                }
+            }
+
             foreach ($destinations as $destination) {
 
                 if (empty($destination['destination_item']) || ! in_array($destination['destination_item'], $user_roles)) continue;
+
+                if ($kept_lists && in_array($this->destination_list_key($destination), $kept_lists, true)) continue;
 
                 $integration = fusewpVar($destination, 'integration', '', true);
 

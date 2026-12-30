@@ -20,20 +20,11 @@ class Cron
     }
 
     /**
-     * Delete fusewp_bulk_sync_processed_cache option if last processed date is over 4 days ago
+     * The processed records are transients that expire; the option that held them before goes.
      */
     public function clear_stale_bulk_sync_processed_records()
     {
-        $output = get_option('fusewp_bulk_sync_processed_cache', []);
-
-        if ( ! empty($output['last_processed'])) {
-
-            $last_processed = absint($output['last_processed']) + (4 * DAY_IN_SECONDS);
-
-            if (time() >= $last_processed) {
-                delete_option('fusewp_bulk_sync_processed_cache');
-            }
-        }
+        delete_option('fusewp_bulk_sync_processed_cache');
     }
 
     /**

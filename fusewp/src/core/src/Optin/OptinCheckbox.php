@@ -339,6 +339,15 @@ class OptinCheckbox
     }
 
     /**
+     * Whether an account or order dated $timestamp predates opt-in and so syncs without a
+     * tick ("Existing Contacts"); never for an address whose data was erased.
+     */
+    public static function is_grandfathered($timestamp, $email)
+    {
+        return self::grandfather_existing() && $timestamp && $timestamp < self::enabled_at() && ! OptinConsent::was_erased($email);
+    }
+
+    /**
      * Saves when opt-in was first required, for grandfathering. Kept on later saves
      * and when opt-in is switched off, so contacts who joined while it was on stay gated.
      *

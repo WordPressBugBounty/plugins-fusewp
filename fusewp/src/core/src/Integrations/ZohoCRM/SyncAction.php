@@ -2,6 +2,8 @@
 
 namespace FuseWP\Core\Integrations\ZohoCRM;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\Custom;
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
@@ -11,8 +13,11 @@ use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Integrations\ContactFieldEntity;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
+    // contacts are per list (or record type): see EmailChangeLookupInterface.
+    const EMAIL_CHANGE_PER_LIST = true;
+
     protected $zohocrmInstance;
 
     /**
@@ -260,10 +265,10 @@ class SyncAction extends AbstractSyncAction
 
             $is_email_change = ! empty($old_email_address) && $email_address != $old_email_address;
 
-            $owner       = $GLOBALS['fusewp_sync_destination'][$list_id]['zohocrm_owner'];
-            $source      = $GLOBALS['fusewp_sync_destination'][$list_id]['zohocrm_source'];
-            $description = $GLOBALS['fusewp_sync_destination'][$list_id]['zohocrm_description'];
-            $triggers    = $GLOBALS['fusewp_sync_destination'][$list_id]['zohocrm_trigger'];
+            $owner       = $GLOBALS['fusewp_sync_destination'][$list_id]['zohocrm_owner'] ?? null;
+            $source      = $GLOBALS['fusewp_sync_destination'][$list_id]['zohocrm_source'] ?? null;
+            $description = $GLOBALS['fusewp_sync_destination'][$list_id]['zohocrm_description'] ?? null;
+            $triggers    = $GLOBALS['fusewp_sync_destination'][$list_id]['zohocrm_trigger'] ?? null;
 
             $properties = [
                 'Email'       => $email_address,
@@ -289,11 +294,17 @@ class SyncAction extends AbstractSyncAction
 
             if (empty($triggers)) $triggers = [];
 
+            // an empty list tells Zoho to run nothing. Trigger is a Premium setting, so the free version
+            // leaves it out and Zoho's own default (run the module's workflows) applies.
+            $payload = ['data' => [$properties]];
+            if (fusewp_is_premium() || ! empty($triggers)) $payload['trigger'] = $triggers;
+
             $update_flag = false;
 
             if ($is_email_change) {
 
-                $contact_id = $this->get_contact_id($list_id, $old_email_address);
+                // a failed lookup isn't "not there": fail the job rather than create a second record.
+                $contact_id = $this->get_contact_id($list_id, $old_email_address, true);
 
                 if ( ! empty($contact_id)) {
 
@@ -302,7 +313,7 @@ class SyncAction extends AbstractSyncAction
                     $response = $this->zohocrmInstance->apiClass()->apiRequest(
                         sprintf('%s/%s', $list_id, $contact_id),
                         'PUT',
-                        ['data' => [$properties], 'trigger' => $triggers],
+                        $payload,
                         ['Content-Type' => 'application/json']
                     );
                 }
@@ -312,7 +323,7 @@ class SyncAction extends AbstractSyncAction
                 $response = $this->zohocrmInstance->apiClass()->apiRequest(
                     sprintf('%s/upsert', $list_id),
                     'POST',
-                    ['data' => [$properties], 'trigger' => $triggers],
+                    $payload,
                     ['Content-Type' => 'application/json']
                 );
             }
@@ -328,7 +339,7 @@ class SyncAction extends AbstractSyncAction
                 return true;
             }
 
-            throw new \Exception(__METHOD__ . ':' . is_string($response) ? $response : wp_json_encode($response));
+            throw new \Exception(__METHOD__ . ':' . (is_string($response) ? $response : wp_json_encode($response)));
 
         } catch (\Exception $e) {
 
@@ -344,43 +355,36 @@ class SyncAction extends AbstractSyncAction
      */
     public function unsubscribe_user($list_id, $email_address)
     {
-        $db_tags = $GLOBALS['fusewp_sync_destination'][$list_id][self::TAGS_FIELD_ID];
+        $db_tags = $GLOBALS['fusewp_sync_destination'][$list_id][self::TAGS_FIELD_ID] ?? '';
 
-        $contact_id = $this->get_contact_id($list_id, $email_address);
+        $tags = array_values(array_filter(array_map('trim', explode(',', (string)$db_tags))));
 
-        if ( ! empty($contact_id)) {
+        // no tags on the rule: nothing to remove, so the job is done.
+        if (empty($tags)) return fusewp_nothing_to_remove();
 
-            try {
+        try {
 
-                $tags = [];
+            // a failed lookup throws (and fails the job); no record means nothing to remove.
+            $contact_id = $this->get_contact_id($list_id, $email_address, true);
 
-                if ( ! empty($db_tags)) {
-                    $tags = array_map(function ($val) {
-                        return ['name' => trim($val)];
-                    }, explode(',', $db_tags));
-                }
+            if (empty($contact_id)) return fusewp_nothing_to_remove();
 
-                if ( ! empty($tags)) {
+            $apiClass = $this->zohocrmInstance->apiClass();
 
-                    $payload = ['tags' => $tags, 'ids' => [$contact_id]];
+            $apiClass->apiRequest(
+                sprintf('%s/actions/remove_tags', $list_id),
+                'POST',
+                ['tags' => array_map(fn($name) => ['name' => $name], $tags), 'ids' => [$contact_id]],
+                ['Content-Type' => 'application/json']
+            );
 
-                    $apiClass = $this->zohocrmInstance->apiClass();
+            return fusewp_is_http_code_success($apiClass->getHttpClient()->getResponseHttpCode());
 
-                    $apiClass->apiRequest(
-                        sprintf('%s/actions/remove_tags', $list_id),
-                        'POST',
-                        $payload,
-                        ['Content-Type' => 'application/json']
-                    );
+        } catch (\Exception $e) {
+            fusewp_log_error($this->zohocrmInstance->id, __METHOD__ . ':' . $e->getMessage());
 
-                    return fusewp_is_http_code_success($apiClass->getHttpClient()->getResponseHttpCode());
-                }
-
-            } catch (\Exception $e) {
-            }
+            return false;
         }
-
-        return false;
     }
 
     protected function assign_tag_to_contact($module, $contact_id, $db_tags)
@@ -413,7 +417,7 @@ class SyncAction extends AbstractSyncAction
         }
     }
 
-    protected function get_contact_id($module, $email_address)
+    protected function get_contact_id($module, $email_address, $throw = false)
     {
         $func_args = $this->get_sync_payload_json_args(func_get_args(), true);
 
@@ -428,7 +432,17 @@ class SyncAction extends AbstractSyncAction
         } catch (\Exception $e) {
             fusewp_log_error($this->zohocrmInstance->id, __METHOD__ . ':' . $e->getMessage() . '|' . $func_args);
 
+            if ($throw) throw $e;
+
             return false;
         }
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        return $this->get_contact_id($list_id, $email_address, true);
     }
 }

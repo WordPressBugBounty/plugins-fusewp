@@ -2,13 +2,15 @@
 
 namespace FuseWP\Core\Integrations\MailerLite;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
 use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Integrations\ContactFieldEntity;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
     protected $mailerliteInstance;
 
@@ -146,7 +148,8 @@ class SyncAction extends AbstractSyncAction
 
             if ($is_email_change) {
 
-                $subscriber_id = $this->get_contact_id($old_email_address);
+                // a failed lookup isn't "not there": fail the job rather than create a second subscriber.
+                $subscriber_id = $this->get_contact_id($old_email_address, true);
 
                 if ( ! empty($subscriber_id)) {
                     $update_flag = true;
@@ -178,36 +181,54 @@ class SyncAction extends AbstractSyncAction
     {
         try {
 
-            $subscriber_id = $this->get_contact_id($email_address);
+            // a failed lookup throws (and fails the job); no subscriber means nothing to remove.
+            $subscriber_id = $this->get_contact_id($email_address, true);
 
-            if ( ! empty($subscriber_id)) {
+            if (empty($subscriber_id)) return fusewp_nothing_to_remove();
 
-                $response = $this->mailerliteInstance->apiClass()->make_request(
-                    "subscribers/$subscriber_id/groups/$list_id",
-                    [],
-                    'delete'
-                );
+            $response = $this->mailerliteInstance->apiClass()->make_request(
+                "subscribers/$subscriber_id/groups/$list_id",
+                [],
+                'delete'
+            );
 
-                return fusewp_is_http_code_success($response['status']);
-            }
+            // make_request() returns HTTP errors (it throws only when there's no response): 404 is "not in this group".
+            if (404 == $response['status']) return fusewp_nothing_to_remove();
+
+            return fusewp_is_http_code_success($response['status']);
 
         } catch (\Exception $e) {
+            fusewp_log_error($this->mailerliteInstance->id, __METHOD__ . ':' . $e->getMessage());
         }
 
         return false;
     }
 
-    protected function get_contact_id($email_address)
+    protected function get_contact_id($email_address, $throw = false)
     {
         try {
 
             $response = $this->mailerliteInstance->apiClass()->make_request("subscribers/" . urlencode($email_address));
 
+            // make_request() doesn't throw on an HTTP error: 404 is "no such subscriber", anything else failed.
+            if ($throw && 404 != $response['status'] && ! fusewp_is_http_code_success($response['status'])) {
+                throw new \Exception(wp_json_encode($response));
+            }
+
             return $response['body']['data']['id'] ?? false;
 
         } catch (\Exception $e) {
+            if ($throw) throw $e;
 
             return false;
         }
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        return $this->get_contact_id($email_address, true);
     }
 }

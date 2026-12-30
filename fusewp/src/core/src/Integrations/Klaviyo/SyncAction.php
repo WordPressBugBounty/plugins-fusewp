@@ -2,12 +2,14 @@
 
 namespace FuseWP\Core\Integrations\Klaviyo;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
 use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
     protected $klaviyoInstance;
 
@@ -176,10 +178,12 @@ class SyncAction extends AbstractSyncAction
                 $this, $list_id, $email_address, $mappingUserDataEntity, $custom_fields, $tags, $old_email_address
             );
 
-            if ($is_email_change) {
-                $is_contact_exist = $this->is_contact_exist($old_email_address);
-            } else {
-                $is_contact_exist = $this->is_contact_exist($email_address);
+            // a failed lookup throws rather than reading as "not there", which would create a second profile.
+            $is_contact_exist = $this->is_contact_exist($is_email_change ? $old_email_address : $email_address, true);
+
+            // never synced under the old address: the new one may already be a profile.
+            if ( ! $is_contact_exist && $is_email_change) {
+                $is_contact_exist = $this->is_contact_exist($email_address, true);
             }
 
             if ($is_contact_exist) {
@@ -207,23 +211,16 @@ class SyncAction extends AbstractSyncAction
 
         try {
 
-            $contact_id = $this->is_contact_exist($email_address);
+            // a failed lookup throws (and fails the job); no profile means nothing to remove.
+            $contact_id = $this->is_contact_exist($email_address, true);
 
-            if ($contact_id) {
+            if ( ! $contact_id) return fusewp_nothing_to_remove();
 
-                $payload = [
-                    'data' => [
-                        [
-                            'type' => 'profile',
-                            'id'   => $contact_id
-                        ]
-                    ]
-                ];
+            $payload = ['data' => [['type' => 'profile', 'id' => $contact_id]]];
 
-                $response = $this->klaviyoInstance->apiClass()->make_request("lists/$list_id/relationships/profiles/", $payload, 'delete');
+            $response = $this->klaviyoInstance->apiClass()->make_request("lists/$list_id/relationships/profiles/", $payload, 'delete');
 
-                return fusewp_is_http_code_success($response['status_code']);
-            }
+            return fusewp_is_http_code_success($response['status_code']);
 
         } catch (\Exception $e) {
 
@@ -233,7 +230,7 @@ class SyncAction extends AbstractSyncAction
         return false;
     }
 
-    public function is_contact_exist($email)
+    public function is_contact_exist($email, $throw = false)
     {
         try {
 
@@ -242,7 +239,17 @@ class SyncAction extends AbstractSyncAction
             return $response['body']->data[0]->id ?? false;
 
         } catch (\Exception $e) {
+            if ($throw) throw $e;
+
             return false;
         }
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        return $this->is_contact_exist($email_address, true);
     }
 }

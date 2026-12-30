@@ -218,7 +218,7 @@ class SyncAction extends AbstractSyncAction
                 return true;
             }
 
-            throw new \Exception(__METHOD__ . ':' . is_string($response) ? $response : wp_json_encode($response));
+            throw new \Exception(__METHOD__ . ':' . (is_string($response) ? $response : wp_json_encode($response)));
 
         } catch (\Exception $e) {
 

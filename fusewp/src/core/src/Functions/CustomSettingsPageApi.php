@@ -379,7 +379,7 @@ class CustomSettingsPageApi
             max-width: 900px !important;
         }
 
-        .remove_white_styling #post-body-content textarea{
+        .remove_white_styling #post-body-content textarea:not(.select2-search__field) {
             width: 100%;
             min-height: 200px;
         }

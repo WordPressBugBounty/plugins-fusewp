@@ -2,6 +2,8 @@
 
 namespace FuseWP\Core\Integrations\Copper;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\Custom;
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
@@ -10,8 +12,11 @@ use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Integrations\ContactFieldEntity;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
+    // contacts are per list (or record type): see EmailChangeLookupInterface.
+    const EMAIL_CHANGE_PER_LIST = true;
+
     protected $copperInstance;
 
     /**
@@ -233,7 +238,7 @@ class SyncAction extends AbstractSyncAction
             }
         }
 
-        $output['name'] = $output['first_name'] . ' ' . $output['last_name']; // Copper API requires a name.
+        $output['name'] = ($output['first_name'] ?? '') . ' ' . ($output['last_name'] ?? ''); // Copper API requires a name.
 
         return $output;
     }
@@ -317,7 +322,7 @@ class SyncAction extends AbstractSyncAction
 
             if (!empty($response->id)) return true;
 
-            throw new \Exception(__METHOD__ . ':' . is_string($response) ? $response : wp_json_encode($response));
+            throw new \Exception(__METHOD__ . ':' . (is_string($response) ? $response : wp_json_encode($response)));
 
         } catch (\Exception $e) {
             fusewp_log_error($this->copperInstance->id, __METHOD__ . ':' . $e->getMessage() . '|' . $func_args);
@@ -331,57 +336,58 @@ class SyncAction extends AbstractSyncAction
      */
     public function unsubscribe_user($list_id, $email_address)
     {
-        $tags = $GLOBALS['fusewp_sync_destination'][$list_id]['tags'];
+        $tags = array_filter(array_map('trim', explode(',', (string)($GLOBALS['fusewp_sync_destination'][$list_id]['tags'] ?? ''))));
 
-        if (!empty($tags) && !empty($email_address)) {
+        // no tags on the rule: nothing to remove, so the job is done.
+        if (empty($tags) || empty($email_address)) return fusewp_nothing_to_remove();
 
-            $tags = array_map('trim', explode(',', $tags));
+        try {
 
             $contact = $this->is_contact_exist($email_address, $list_id);
 
-            if (!empty($tags) && is_array($contact->tags) && !empty($contact->tags)) {
+            if ( ! $contact || empty($contact->tags) || ! is_array($contact->tags)) return fusewp_nothing_to_remove();
 
-                $_result = array_diff($contact->tags, $tags);
+            $response = $this->copperInstance->apiClass()->apiRequest(
+                $list_id . '/' . $contact->id,
+                'PUT',
+                ['tags' => array_values(array_diff($contact->tags, $tags))],
+                ['Content-Type' => 'application/json']
+            );
 
-                try {
+            return isset($response->id);
 
-                    $response = $this->copperInstance->apiClass()->apiRequest(
-                        $list_id . '/' . $contact->id,
-                        'PUT',
-                        ['tags' => $_result],
-                        ['Content-Type' => 'application/json']
-                    );
+        } catch (\Exception $e) {
+            fusewp_log_error($this->copperInstance->id, __METHOD__ . ':' . $e->getMessage());
 
-                    return isset($response->id);
-
-                } catch (\Exception $e) {
-                }
-            }
+            return false;
         }
-
-        return false;
     }
 
     private function is_contact_exist($email_address, $record_type)
     {
         if (!empty($email_address)) {
 
+            $api = $this->copperInstance->apiClass();
+
             try {
 
                 if ($record_type == 'leads') {
 
-                    $response = $this->copperInstance->apiClass()->apiRequest(
+                    $response = $api->apiRequest(
                         'leads/search',
                         'POST',
-                        ['emails' => $email_address, 'page_size' => 1],
+                        ['emails' => $email_address, 'page_size' => 25],
                         ['Content-Type' => 'application/json']
                     );
 
-                    if (is_array($response) && isset($response[0]->id)) return $response[0];
+                    // only the lead whose address is this one, in case the search matches partly.
+                    foreach (is_array($response) ? $response : [] as $lead) {
+                        if (isset($lead->id) && 0 === strcasecmp($lead->email->email ?? '', $email_address)) return $lead;
+                    }
 
                 } else {
 
-                    $response = $this->copperInstance->apiClass()->apiRequest(
+                    $response = $api->apiRequest(
                         'people/fetch_by_email',
                         'POST',
                         ['email' => $email_address],
@@ -392,6 +398,9 @@ class SyncAction extends AbstractSyncAction
                 }
 
             } catch (\Exception $e) {
+                // Copper answers 404 when there's no match. Anything else is a real error: rethrow, or the caller
+                // would take it for "not there" and create a duplicate.
+                if (404 != $api->getHttpClient()->getResponseHttpCode()) throw $e;
             }
         }
 
@@ -402,5 +411,15 @@ class SyncAction extends AbstractSyncAction
     {
         $floatVal = (float)$value;
         return ($floatVal == (int)$floatVal) ? (int)$floatVal : $floatVal;
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        $record = $this->is_contact_exist($email_address, $list_id);
+
+        return $record->id ?? false;
     }
 }

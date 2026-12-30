@@ -151,9 +151,9 @@ class SyncAction extends AbstractSyncAction
                 'fusewp_is_valid_data'
             );
 
-            $parameters['first_name']    = $field_mapping['firstName'];
-            $parameters['last_name']     = $field_mapping['lastName'];
-            $parameters['custom_fields'] = $field_mapping['fields'];
+            $parameters['first_name']    = $field_mapping['firstName'] ?? null;
+            $parameters['last_name']     = $field_mapping['lastName'] ?? null;
+            $parameters['custom_fields'] = $field_mapping['fields'] ?? null;
 
             $parameters = apply_filters(
                 'fusewp_flodesk_subscription_parameters',

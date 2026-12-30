@@ -2,6 +2,8 @@
 
 namespace FuseWP\Core\Integrations\Aweber;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\Custom;
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
@@ -9,8 +11,11 @@ use FuseWP\Core\Admin\Fields\Text;
 use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
+    // contacts are per list (or record type): see EmailChangeLookupInterface.
+    const EMAIL_CHANGE_PER_LIST = true;
+
     protected $aweberInstance;
 
     /**
@@ -185,9 +190,9 @@ class SyncAction extends AbstractSyncAction
 
             if ($is_email_change) {
                 delete_transient(sprintf('fusewp_aweber_contact_id_%s_%s', $old_email_address, $list_id));
-                $subscriber_id = $this->get_contact_id($old_email_address, $list_id);
+                $subscriber_id = $this->get_contact_id($old_email_address, $list_id, true);
             } else {
-                $subscriber_id = $this->get_contact_id($email_address, $list_id);
+                $subscriber_id = $this->get_contact_id($email_address, $list_id, true);
             }
 
             if ( ! empty($subscriber_id)) $is_update_request = true;
@@ -221,6 +226,14 @@ class SyncAction extends AbstractSyncAction
             }
 
             if (fusewp_is_http_code_success($response['status_code'])) {
+
+                // the subscriber now has the new address: its cached id moves with it, so a later job for the old
+                // address can't change this person.
+                if ($is_email_change && $is_update_request) {
+                    delete_transient(sprintf('fusewp_aweber_contact_id_%s_%s', $old_email_address, $list_id));
+                    set_transient(sprintf('fusewp_aweber_contact_id_%s_%s', $email_address, $list_id), $subscriber_id, DAY_IN_SECONDS);
+                }
+
                 return true;
             }
 
@@ -266,7 +279,7 @@ class SyncAction extends AbstractSyncAction
     /**
      * @throws \Exception
      */
-    public function get_contact_id($email_address, $list_id)
+    public function get_contact_id($email_address, $list_id, $throw = false)
     {
         $cache_key = sprintf('fusewp_aweber_contact_id_%s_%s', $email_address, $list_id);
 
@@ -292,10 +305,27 @@ class SyncAction extends AbstractSyncAction
                 return $response['body']->entries[0]->id;
             }
 
+            // a failed lookup isn't "not there": the caller would create a second subscriber.
+            if ( ! fusewp_is_http_code_success($response['status_code'])) {
+                throw new \Exception(wp_json_encode($response['body']));
+            }
+
             return false;
 
         } catch (\Exception $e) {
+            if ($throw) throw $e;
+
             return false;
         }
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        delete_transient(sprintf('fusewp_aweber_contact_id_%s_%s', $email_address, $list_id));
+
+        return $this->get_contact_id($email_address, $list_id, true);
     }
 }

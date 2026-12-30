@@ -185,7 +185,34 @@ class SyncAction extends AbstractSyncAction
                 $this
             );
 
-            if ($contact_id = $this->fetch_contact($email_address)) {
+            // a failed lookup throws rather than reading as "not there", which would create a second contact.
+            $contact_id = $this->fetch_contact($email_address, true);
+
+            $renamed_id = false;
+
+            if ($contact_id && ! empty($old_email_address)) {
+                // the new address is another contact's: updated as is, and marked unless this change renamed it.
+                fusewp_email_change_found_contact($this->omnisendInstance->id, $old_email_address, $email_address, $contact_id);
+
+            } elseif ( ! empty($old_email_address) && ($renamed_id = $this->fetch_contact($old_email_address, true))) {
+                // the contact under the old address gets the new email identifier (Omnisend sets it when no other
+                // contact has it), so it keeps its history. Remembered first, so a lookup failing after a rename
+                // that worked doesn't mark the user's own address on the retry.
+                fusewp_remember_email_rename($this->omnisendInstance->id, $old_email_address, $email_address, $renamed_id);
+
+                try {
+                    $this->omnisendInstance->apiClass()->make_request("contacts/{$renamed_id}", $parameters, 'patch');
+
+                    // renamed only if the new address now finds it and the old one doesn't (not a second address).
+                    if ($renamed_id === $this->fetch_contact($email_address, true) && ! $this->fetch_contact($old_email_address, true)) return true;
+
+                } catch (\Exception $e) {
+                    fusewp_log_error($this->omnisendInstance->id, __METHOD__ . ': email change not applied: ' . $e->getMessage());
+                }
+                // not applied: the new address is synced as a contact of its own, as before.
+            }
+
+            if ($contact_id) {
 
                 $response = $this->omnisendInstance->apiClass()->make_request("contacts/{$contact_id}", $parameters, 'patch');
 
@@ -206,11 +233,13 @@ class SyncAction extends AbstractSyncAction
     {
         try {
 
-            if (empty($GLOBALS['fusewp_sync_source_id'])) return false;
+            // no sync source to clear the segment of, or no contact: nothing to remove, so the job is done.
+            // A failed lookup throws (and fails the job).
+            if (empty($GLOBALS['fusewp_sync_source_id'])) return fusewp_nothing_to_remove();
 
-            $contact_id = $this->fetch_contact($email_address);
+            $contact_id = $this->fetch_contact($email_address, true);
 
-            if ( ! $contact_id) return false;
+            if ( ! $contact_id) return fusewp_nothing_to_remove();
 
             $response = $this->omnisendInstance->apiClass()->make_request(
                 "contacts/{$contact_id}",
@@ -221,11 +250,13 @@ class SyncAction extends AbstractSyncAction
             return fusewp_is_http_code_success($response['status_code']);
 
         } catch (\Exception $e) {
+            fusewp_log_error($this->omnisendInstance->id, __METHOD__ . ':' . $e->getMessage());
+
             return false;
         }
     }
 
-    public function fetch_contact($email_address)
+    public function fetch_contact($email_address, $throw = false)
     {
         try {
 
@@ -236,6 +267,8 @@ class SyncAction extends AbstractSyncAction
             return $contact['contactID'] ?? false;
 
         } catch (\Exception $e) {
+            if ($throw) throw $e;
+
             return false;
         }
     }

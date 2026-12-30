@@ -14,7 +14,7 @@ $loader = (static function () {
     // Restore the backup and ensure the excluded files are properly marked as loaded
     $GLOBALS['__composer_autoload_files'] = \array_merge(
         $existingComposerAutoloadFiles,
-        \array_fill_keys(['5928a00fa978807cf85d90ec3f4b0147', '0e6d7bf4a5811bfa5cf40c5ccd6fae6a', 'e4e9c4430b5a6c815e77a26074c8155a', 'a4a119a56e50fbb293281d9a48007e0e', '51421aa3e5e8003b70a289762d146a2a', 'f49032536fdd06afd9df7191c3f21453', '18e965175c6bcd96deba6bc791a44373', '7edcabe1b67fbb38f4972a722bbbb429', '7bdb062931f6e7102434c3ad28423eb6'], true)
+        \array_fill_keys(['5928a00fa978807cf85d90ec3f4b0147', '0e6d7bf4a5811bfa5cf40c5ccd6fae6a', 'e4e9c4430b5a6c815e77a26074c8155a', '439927d75b11a5dc11560cd0ea0a9599', '662a729f963d39afe703c9d9b7ab4a8c', '349f46cdd3aa6f0d9979a148196c28e8', 'e071a82732d15e17758a292fa42671d2', '2ce7b16f239603c90fab694e15bb9a83', 'b12cc48dd13968c20d14f4fdf56ced96', 'df0fb630b0bc80f94ae5f46644b0587b', 'd348f2569bd50bd17f658b9fced73856', '0728099c86c7da9b043674ffe354abee', 'b2f9f3fd5c396f96fa6e1e2bd938d3d0', '5d061a676f0194f3638848e71a903ec7', '963ad795d6b67b0f3b5bdb455e2783ae', '299128432f1508b581080d7faecb94e6', '0f0a493ec6424b03b28812b12c3a3083', 'd34188ab144e134fdc5a9b8c7821eb47', '8ecd1d78da789577bcc737098aed871f'], true)
     );
 
     return $loader;
@@ -29,11 +29,18 @@ if (!function_exists('humbug_phpscoper_expose_class')) {
         }
     }
 }
-humbug_phpscoper_expose_class('PhpToken', 'FuseWPVendor\PhpToken');
+humbug_phpscoper_expose_class('SQLite3Exception', 'FuseWPVendor\SQLite3Exception');
+humbug_phpscoper_expose_class('DateError', 'FuseWPVendor\DateError');
+humbug_phpscoper_expose_class('Override', 'FuseWPVendor\Override');
+humbug_phpscoper_expose_class('DateException', 'FuseWPVendor\DateException');
+humbug_phpscoper_expose_class('DateInvalidOperationException', 'FuseWPVendor\DateInvalidOperationException');
+humbug_phpscoper_expose_class('DateObjectError', 'FuseWPVendor\DateObjectError');
+humbug_phpscoper_expose_class('DateMalformedPeriodStringException', 'FuseWPVendor\DateMalformedPeriodStringException');
+humbug_phpscoper_expose_class('DateMalformedStringException', 'FuseWPVendor\DateMalformedStringException');
+humbug_phpscoper_expose_class('DateRangeError', 'FuseWPVendor\DateRangeError');
+humbug_phpscoper_expose_class('DateInvalidTimeZoneException', 'FuseWPVendor\DateInvalidTimeZoneException');
+humbug_phpscoper_expose_class('DateMalformedIntervalStringException', 'FuseWPVendor\DateMalformedIntervalStringException');
 humbug_phpscoper_expose_class('ValueError', 'FuseWPVendor\ValueError');
-humbug_phpscoper_expose_class('Attribute', 'FuseWPVendor\Attribute');
-humbug_phpscoper_expose_class('UnhandledMatchError', 'FuseWPVendor\UnhandledMatchError');
-humbug_phpscoper_expose_class('Stringable', 'FuseWPVendor\Stringable');
 
 // Function aliases. For more information see:
 // https://github.com/humbug/php-scoper/blob/master/docs/further-reading.md#function-aliases
@@ -41,16 +48,14 @@ if (!function_exists('app')) { function app() { return \FuseWPVendor\app(...func
 if (!function_exists('calculateTranslationStatus')) { function calculateTranslationStatus() { return \FuseWPVendor\calculateTranslationStatus(...func_get_args()); } }
 if (!function_exists('extractLocaleFromFilePath')) { function extractLocaleFromFilePath() { return \FuseWPVendor\extractLocaleFromFilePath(...func_get_args()); } }
 if (!function_exists('extractTranslationKeys')) { function extractTranslationKeys() { return \FuseWPVendor\extractTranslationKeys(...func_get_args()); } }
-if (!function_exists('fdiv')) { function fdiv() { return \FuseWPVendor\fdiv(...func_get_args()); } }
+if (!function_exists('findMixedAlphabetWords')) { function findMixedAlphabetWords() { return \FuseWPVendor\findMixedAlphabetWords(...func_get_args()); } }
 if (!function_exists('findTransUnitMismatches')) { function findTransUnitMismatches() { return \FuseWPVendor\findTransUnitMismatches(...func_get_args()); } }
 if (!function_exists('findTranslationFiles')) { function findTranslationFiles() { return \FuseWPVendor\findTranslationFiles(...func_get_args()); } }
-if (!function_exists('getHtmlAttribute')) { function getHtmlAttribute() { return \FuseWPVendor\getHtmlAttribute(...func_get_args()); } }
-if (!function_exists('getMaxHistoryMonthsByAmount')) { function getMaxHistoryMonthsByAmount() { return \FuseWPVendor\getMaxHistoryMonthsByAmount(...func_get_args()); } }
-if (!function_exists('getOpenCollectiveSponsors')) { function getOpenCollectiveSponsors() { return \FuseWPVendor\getOpenCollectiveSponsors(...func_get_args()); } }
-if (!function_exists('get_debug_type')) { function get_debug_type() { return \FuseWPVendor\get_debug_type(...func_get_args()); } }
-if (!function_exists('get_resource_id')) { function get_resource_id() { return \FuseWPVendor\get_resource_id(...func_get_args()); } }
 if (!function_exists('includeIfExists')) { function includeIfExists() { return \FuseWPVendor\includeIfExists(...func_get_args()); } }
 if (!function_exists('isTranslationCompleted')) { function isTranslationCompleted() { return \FuseWPVendor\isTranslationCompleted(...func_get_args()); } }
+if (!function_exists('json_validate')) { function json_validate() { return \FuseWPVendor\json_validate(...func_get_args()); } }
+if (!function_exists('ldap_connect_wallet')) { function ldap_connect_wallet() { return \FuseWPVendor\ldap_connect_wallet(...func_get_args()); } }
+if (!function_exists('ldap_exop_sync')) { function ldap_exop_sync() { return \FuseWPVendor\ldap_exop_sync(...func_get_args()); } }
 if (!function_exists('mb_check_encoding')) { function mb_check_encoding() { return \FuseWPVendor\mb_check_encoding(...func_get_args()); } }
 if (!function_exists('mb_chr')) { function mb_chr() { return \FuseWPVendor\mb_chr(...func_get_args()); } }
 if (!function_exists('mb_convert_case')) { function mb_convert_case() { return \FuseWPVendor\mb_convert_case(...func_get_args()); } }
@@ -95,13 +100,12 @@ if (!function_exists('mb_substr')) { function mb_substr() { return \FuseWPVendor
 if (!function_exists('mb_substr_count')) { function mb_substr_count() { return \FuseWPVendor\mb_substr_count(...func_get_args()); } }
 if (!function_exists('mb_trim')) { function mb_trim() { return \FuseWPVendor\mb_trim(...func_get_args()); } }
 if (!function_exists('mb_ucfirst')) { function mb_ucfirst() { return \FuseWPVendor\mb_ucfirst(...func_get_args()); } }
-if (!function_exists('preg_last_error_msg')) { function preg_last_error_msg() { return \FuseWPVendor\preg_last_error_msg(...func_get_args()); } }
 if (!function_exists('printTable')) { function printTable() { return \FuseWPVendor\printTable(...func_get_args()); } }
 if (!function_exists('printTitle')) { function printTitle() { return \FuseWPVendor\printTitle(...func_get_args()); } }
 if (!function_exists('printTranslationStatus')) { function printTranslationStatus() { return \FuseWPVendor\printTranslationStatus(...func_get_args()); } }
-if (!function_exists('str_contains')) { function str_contains() { return \FuseWPVendor\str_contains(...func_get_args()); } }
-if (!function_exists('str_ends_with')) { function str_ends_with() { return \FuseWPVendor\str_ends_with(...func_get_args()); } }
-if (!function_exists('str_starts_with')) { function str_starts_with() { return \FuseWPVendor\str_starts_with(...func_get_args()); } }
+if (!function_exists('str_decrement')) { function str_decrement() { return \FuseWPVendor\str_decrement(...func_get_args()); } }
+if (!function_exists('str_increment')) { function str_increment() { return \FuseWPVendor\str_increment(...func_get_args()); } }
+if (!function_exists('stream_context_set_options')) { function stream_context_set_options() { return \FuseWPVendor\stream_context_set_options(...func_get_args()); } }
 if (!function_exists('textColorGreen')) { function textColorGreen() { return \FuseWPVendor\textColorGreen(...func_get_args()); } }
 if (!function_exists('textColorNormal')) { function textColorNormal() { return \FuseWPVendor\textColorNormal(...func_get_args()); } }
 if (!function_exists('textColorRed')) { function textColorRed() { return \FuseWPVendor\textColorRed(...func_get_args()); } }

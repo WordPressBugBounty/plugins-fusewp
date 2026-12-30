@@ -2,6 +2,8 @@
 
 namespace FuseWP\Core\Integrations\ConstantContact;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\Custom;
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
@@ -9,7 +11,7 @@ use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Integrations\ContactFieldEntity;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
     protected $constantcontactInstance;
 
@@ -238,7 +240,7 @@ class SyncAction extends AbstractSyncAction
                 return true;
             }
 
-            throw new \Exception(__METHOD__ . ':' . is_string($response) ? $response : wp_json_encode($response));
+            throw new \Exception(__METHOD__ . ':' . (is_string($response) ? $response : wp_json_encode($response)));
 
         } catch (\Exception $e) {
             fusewp_log_error($this->constantcontactInstance->id, __METHOD__ . ':' . $e->getMessage() . '|' . $func_args);
@@ -257,10 +259,11 @@ class SyncAction extends AbstractSyncAction
 
             $contact_id = $this->get_contact_id($email_address, $list_id);
 
-            if ( ! $contact_id) return false;
+            // not on this list: nothing to remove, so the job is done. (A failed lookup throws.)
+            if ( ! $contact_id) return fusewp_nothing_to_remove();
 
             $parameters = apply_filters('fusewp_constantcontact_unsubscription_parameters', [
-                'source'   => ['contact_ids' => $contact_id],
+                'source'   => ['contact_ids' => [$contact_id]], // the API takes an array
                 'list_ids' => [$list_id]
             ],
                 $this, $list_id, $email_address
@@ -278,6 +281,8 @@ class SyncAction extends AbstractSyncAction
             return fusewp_is_http_code_success($apiClass->getHttpClient()->getResponseHttpCode());
 
         } catch (\Exception $e) {
+            fusewp_log_error($this->constantcontactInstance->id, __METHOD__ . ':' . $e->getMessage());
+
             return false;
         }
     }
@@ -364,5 +369,16 @@ class SyncAction extends AbstractSyncAction
         );
 
         return fusewp_is_http_code_success($apiClass->getHttpClient()->getResponseHttpCode());
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        // the whole account, not one list: Constant Contact holds one contact per address.
+        $contacts = $this->constantcontactInstance->apiClass()->apiRequest('contacts', 'GET', ['email' => $email_address, 'status' => 'all'], ['Content-Type' => 'application/json']);
+
+        return $contacts->contacts[0]->contact_id ?? false;
     }
 }

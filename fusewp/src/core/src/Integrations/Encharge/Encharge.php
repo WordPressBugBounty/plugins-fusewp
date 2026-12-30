@@ -62,7 +62,7 @@ class Encharge extends AbstractIntegration
         $html .= sprintf(
             '<p class="regular-text">%s</p>',
             sprintf(
-                __('Log in to your %sEncharge account%s to get your api key.', 'mailoptin'),
+                __('Log in to your %sEncharge account%s to get your api key.', 'fusewp'),
                 '<a target="_blank" href="https://app.encharge.io/account/info">',
                 '</a>'
             )

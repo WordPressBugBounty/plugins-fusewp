@@ -8,6 +8,9 @@ use FuseWP\Core\QueueManager\QueueManager;
 
 class Forminator extends AbstractSyncSource
 {
+    /** @var int[] entries synced in this request, so one is never sent twice */
+    protected $synced_entries = [];
+
     public function __construct()
     {
         $this->id    = 'forminator';
@@ -20,6 +23,8 @@ class Forminator extends AbstractSyncSource
         add_filter('fusewp_fieldmap_integration_contact_fields', [$this, 'add_email_field_mapping_ui']);
 
         add_action('forminator_custom_form_submit_before_set_fields', [$this, 'handle_form_submission'], 10, 3);
+        // Forminator runs its notifications once a Stripe Checkout entry is paid; it fires this before sending them.
+        add_action('forminator_custom_form_mail_before_send_mail', [$this, 'handle_paid_checkout'], 10, 4);
     }
 
     /**
@@ -110,11 +115,60 @@ class Forminator extends AbstractSyncSource
 
     public function handle_form_submission($entry, $form_id, $field_data_array)
     {
-        $payload = ['form_id' => $form_id, 'entry_id' => $entry->id];
+        $status = $entry->status ?? '';
+
+        // Forminator fires this for saved drafts ("save and continue") and partly filled forms that abandonment
+        // tracking records too. A draft syncs when it's submitted. A Stripe Checkout entry is "pending" until the
+        // payment goes through, and syncs then (handle_paid_checkout).
+        if (in_array($status, ['draft', 'abandoned', 'pending'], true)) return;
+
+        if (apply_filters('fusewp_' . $this->id . '_sync_enable_spam_filter', true) && ('spam' === $status || ! empty($entry->is_spam))) {
+            return;
+        }
+
+        $payload = ['form_id' => $form_id, 'entry_id' => $entry->entry_id];
 
         foreach ($field_data_array as $field) {
             $payload[$field['name']] = $field['value'];
         }
+
+        $this->sync_entry($entry->entry_id, $payload);
+    }
+
+    /**
+     * Syncs a Stripe Checkout entry once Stripe confirms the payment (Forminator 1.58+). Forminator marks the entry
+     * active and sends its notifications, and only then removes the entry's checkout session ID, so an entry that
+     * still has one here is a checkout that has just been paid. Failed and expired checkouts never get here.
+     */
+    public function handle_paid_checkout($mail, $form, $data, $entry)
+    {
+        if ( ! is_object($entry) || 'active' !== ($entry->status ?? '') || empty($entry->entry_id)) return;
+
+        if (empty($entry->meta_data['_stripe_checkout_session_id'])) return;
+
+        // Rebuild what the submit hook passes: the saved fields, with the raw choice values Forminator keeps
+        // (the saved ones are labels).
+        $payload = ['form_id' => $entry->form_id, 'entry_id' => $entry->entry_id];
+
+        foreach ((array)$entry->meta_data as $key => $meta) {
+            // form fields only: "_" keys are Forminator's own (registration ones hold the encrypted password).
+            if (0 !== strpos((string)$key, '_')) $payload[$key] = $meta['value'] ?? '';
+        }
+
+        foreach ((array)$entry->get_meta('_forminator_choice_values', []) as $key => $value) {
+            $payload[$key] = $value;
+        }
+
+        $this->sync_entry($entry->entry_id, $payload);
+    }
+
+    protected function sync_entry($entry_id, $payload)
+    {
+        $entry_id = (int)$entry_id;
+
+        if ($entry_id && in_array($entry_id, $this->synced_entries, true)) return;
+
+        if ($entry_id) $this->synced_entries[] = $entry_id;
 
         $this->sync_user('form_submission', $payload);
     }
@@ -272,6 +326,8 @@ class Forminator extends AbstractSyncSource
                 if ( ! empty($integration)) {
 
                     $integration = fusewp_get_registered_sync_integrations($integration);
+
+                    if ( ! is_object($integration)) continue;
 
                     $sync_action = $integration->get_sync_action();
 

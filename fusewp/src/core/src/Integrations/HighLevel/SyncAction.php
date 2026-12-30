@@ -2,6 +2,8 @@
 
 namespace FuseWP\Core\Integrations\HighLevel;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\Custom;
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
@@ -9,7 +11,7 @@ use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Integrations\ContactFieldEntity;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
     protected $highlevelInstance;
 
@@ -216,7 +218,7 @@ class SyncAction extends AbstractSyncAction
                 'locationId' => '{locationId}'
             ];
 
-            $workflow = $GLOBALS['fusewp_sync_destination'][$list_id]['workflow'];
+            $workflow = $GLOBALS['fusewp_sync_destination'][$list_id]['workflow'] ?? null;
 
             $transformed_data = array_filter(
                 $this->transform_custom_field_data($custom_fields, $mappingUserDataEntity),
@@ -233,7 +235,9 @@ class SyncAction extends AbstractSyncAction
 
             if ($is_email_change) {
 
-                $contact_id = $this->get_contact_id($old_email_address);
+                // a failed lookup isn't "not there": fail the job rather than create a second contact.
+                $contact_id = $this->find_contact_id($old_email_address);
+                if (is_wp_error($contact_id)) throw new \Exception($contact_id->get_error_message());
 
                 if ( ! empty($contact_id)) {
 
@@ -267,7 +271,7 @@ class SyncAction extends AbstractSyncAction
                 return true;
             }
 
-            throw new \Exception(__METHOD__ . ':' . is_string($response) ? $response : wp_json_encode($response));
+            throw new \Exception(__METHOD__ . ':' . (is_string($response) ? $response : wp_json_encode($response)));
 
         } catch (\Exception $e) {
             fusewp_log_error($this->highlevelInstance->id, __METHOD__ . ':' . $e->getMessage() . '|' . $func_args);
@@ -284,20 +288,25 @@ class SyncAction extends AbstractSyncAction
     {
         try {
 
-            $contact_id = $this->get_contact_id($email_address);
+            if (empty($list_id)) return fusewp_nothing_to_remove();
 
-            if ( ! empty($contact_id) && ! empty($list_id)) {
+            // a failed lookup fails the job; no contact means nothing to remove.
+            $contact_id = $this->find_contact_id($email_address);
 
-                $this->highlevelInstance->make_request(
-                    "contacts/{$contact_id}/tags",
-                    'DELETE',
-                    ['tags' => [$list_id]]
-                );
+            if (is_wp_error($contact_id)) return false;
 
-                return true;
-            }
+            if (empty($contact_id)) return fusewp_nothing_to_remove();
+
+            $this->highlevelInstance->make_request(
+                "contacts/{$contact_id}/tags",
+                'DELETE',
+                ['tags' => [$list_id]]
+            );
+
+            return true;
 
         } catch (\Exception $e) {
+            fusewp_log_error($this->highlevelInstance->id, __METHOD__ . ':' . $e->getMessage());
         }
 
         return false;
@@ -355,5 +364,45 @@ class SyncAction extends AbstractSyncAction
         }
 
         return false;
+    }
+
+    /**
+     * @param string $email
+     *
+     * @return string|false|\WP_Error false when HighLevel has no such contact,
+     *                                a WP_Error when it couldn't be asked.
+     */
+    protected function find_contact_id($email)
+    {
+        try {
+
+            $response = $this->highlevelInstance->make_request(
+                "contacts/",
+                'GET',
+                ['locationId' => '{locationId}', 'query' => $email]
+            );
+
+            // "query" is a fuzzy search; only accept the contact whose email matches exactly.
+            $contact = fusewp_find_record_by_email($response->contacts ?? [], $email);
+
+            return $contact->id ?? false;
+
+        } catch (\Exception $e) {
+            fusewp_log_error($this->highlevelInstance->id, __METHOD__ . ':' . $e->getMessage());
+
+            return new \WP_Error('fusewp_highlevel', 'HighLevel: ' . mb_substr($e->getMessage(), 0, 200));
+        }
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        $contact_id = $this->find_contact_id($email_address);
+
+        if (is_wp_error($contact_id)) throw new \Exception($contact_id->get_error_message());
+
+        return $contact_id;
     }
 }

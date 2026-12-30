@@ -46,6 +46,19 @@ class SyncAction extends AbstractSyncAction
         ];
     }
 
+    /**
+     * The sheet a sync writes to: the one chosen,
+     * else the spreadsheet's first, as the field mapping shows.
+     */
+    protected function sheet_name($list_id)
+    {
+        $sheet = (string)($GLOBALS['fusewp_sync_destination'][$list_id]['gsheet_file_sheets'] ?? '');
+
+        if ('' === $sheet) $sheet = (string)current((array)$this->googleSheetInstance->get_spreadsheet_sheets($list_id));
+
+        return '' === $sheet ? 'false' : $sheet;
+    }
+
     public function get_list_fields($list_id = '', $index = '')
     {
         $prefix = $this->get_field_name($index);
@@ -148,7 +161,7 @@ class SyncAction extends AbstractSyncAction
     {
         $func_args = $this->get_sync_payload_json_args(func_get_args());
 
-        $sheet_name = $GLOBALS['fusewp_sync_destination'][$list_id]['gsheet_file_sheets'] ?? 'false';
+        $sheet_name = $this->sheet_name($list_id);
 
         try {
 
@@ -158,7 +171,8 @@ class SyncAction extends AbstractSyncAction
 
             $valueArray = [];
 
-            $lastHeaderColumnAlphabetKey = 'A';
+            // one column past the last header, as before ('A' incremented once per header).
+            $lastHeaderColumnAlphabetKey = self::column_letter(count($headers) + 1);
 
             foreach ($headers as $header) {
 
@@ -167,9 +181,6 @@ class SyncAction extends AbstractSyncAction
                 if ( ! empty($custom_data[$header])) {
                     $data .= $custom_data[$header];
                 }
-
-                // https://stackoverflow.com/questions/3567180/how-to-increment-letters-like-numbers-in-php
-                $lastHeaderColumnAlphabetKey++;
 
                 $valueArray[] = self::neutralize_formula($data);
             }
@@ -213,13 +224,21 @@ class SyncAction extends AbstractSyncAction
     {
         $func_args = $this->get_sync_payload_json_args(func_get_args());
 
-        $sheet_name = $GLOBALS['fusewp_sync_destination'][$list_id]['gsheet_file_sheets'] ?? 'false';
+        $sheet_name = $this->sheet_name($list_id);
 
         try {
-            // Find email in the spreadsheet
+            // Find email in the spreadsheet: false is a failed lookup, [] is "not in the sheet".
             $email_datas = $this->find_email_in_spreadsheet($list_id, $email_address, $sheet_name);
 
-            if ( ! empty($email_datas) && is_array($email_datas)) {
+            if (false === $email_datas) {
+                fusewp_log_error($this->googleSheetInstance->id, __METHOD__ . ': couldn\'t read the sheet (no Email column, or the API failed)|' . $func_args);
+
+                return false;
+            }
+
+            if (empty($email_datas)) return fusewp_nothing_to_remove();
+
+            if (is_array($email_datas)) {
 
                 foreach ($email_datas as $email_data) {
 
@@ -228,7 +247,7 @@ class SyncAction extends AbstractSyncAction
                     $sheet_name = $email_data['sheet_name'];
 
                     // Determine the last column letter
-                    $last_column = chr(65 + count($headers) - 1);
+                    $last_column = self::column_letter(count($headers));
 
                     // Clear the row data
                     $empty_row = array_fill(0, count($headers), "");
@@ -248,7 +267,6 @@ class SyncAction extends AbstractSyncAction
                 return true;
             }
 
-            // Email not found, already unsubscribed
             return false;
 
         } catch (\Exception $e) {
@@ -263,7 +281,8 @@ class SyncAction extends AbstractSyncAction
      * @param $email_address
      * @param $sheet_name
      *
-     * @return array|false
+     * @return array|false the matching rows ([] when the email isn't in the sheet), or false when the sheet couldn't
+     *                     be read.
      */
     protected function find_email_in_spreadsheet($list_id, $email_address, $sheet_name)
     {
@@ -278,10 +297,13 @@ class SyncAction extends AbstractSyncAction
                 return false;
             }
 
-            $email_column_index = array_search('Email', $headers);
+            $email_column_index = self::email_column_index($headers, $GLOBALS['fusewp_sync_destination'][$list_id]['custom_fields'] ?? []);
 
+            // no email column: no one to find, so nothing to remove (not a failure retried for ever).
             if ($email_column_index === false || ! is_int($email_column_index)) {
-                return false; // Couldn't find email column
+                fusewp_log_error($this->googleSheetInstance->id, __METHOD__ . ': the sheet has no email column.');
+
+                return fusewp_nothing_to_remove();
             }
 
             // Get all values from the sheet
@@ -321,5 +343,42 @@ class SyncAction extends AbstractSyncAction
         } catch (\Exception $e) {
             return false;
         }
+    }
+
+    /**
+     * A sheet column's letters from its number: 1 is A, 26 is Z, 27 is AA. (Incrementing a letter string, 'A'++, is
+     * deprecated from PHP 8.5.)
+     */
+    public static function column_letter($number)
+    {
+        $number  = max(1, (int)$number);
+        $letters = '';
+
+        while ($number > 0) {
+            $rest    = ($number - 1) % 26;
+            $letters = chr(65 + $rest) . $letters;
+            $number  = intdiv($number - $rest - 1, 26);
+        }
+
+        return $letters;
+    }
+
+    /**
+     * The column the rule writes the email address to (its field mapping), else one named like "Email" / "E-mail" /
+     * "Email Address" whatever the case and spacing; false when there's none.
+     */
+    public static function email_column_index($headers, $custom_fields)
+    {
+        $mapped = (array)fusewpVar((array)$custom_fields, 'mappable_data', []);
+
+        foreach ((array)fusewpVar((array)$custom_fields, 'field_values', []) as $i => $header) {
+            if (in_array($mapped[$i] ?? '', ['user_email', 'email', 'billing_email'], true) && false !== ($index = array_search($header, $headers, true))) return $index;
+        }
+
+        foreach ($headers as $index => $header) {
+            if (in_array(preg_replace('/[^a-z0-9]/', '', strtolower((string)$header)), ['email', 'emailaddress'], true)) return $index;
+        }
+
+        return false;
     }
 }

@@ -2,13 +2,15 @@
 
 namespace FuseWP\Core\Integrations\Brevo;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
 use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Integrations\ContactFieldEntity;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
     protected $brevoInstance;
 
@@ -145,16 +147,23 @@ class SyncAction extends AbstractSyncAction
 
             if ( ! empty($old_email_address) && $email_address != $old_email_address) {
 
-                unset($parameters['email']);
-                unset($parameters['updateEnabled']);
+                $update = $parameters;
+                unset($update['email'], $update['updateEnabled']);
                 // https://developers.brevo.com/reference/updatecontact
-                $parameters['attributes']['EMAIL'] = $email_address;
-                $response                          = $this->brevoInstance->apiClass()->make_request("contacts/" . rawurlencode($old_email_address), $parameters, 'put');
+                $update['attributes']['EMAIL'] = $email_address;
 
-                if (fusewp_is_http_code_success($response['status'])) {
-                    $this->add_contact_to_list(intval($list_id), $email_address);
+                try {
+                    $response = $this->brevoInstance->apiClass()->make_request("contacts/" . rawurlencode($old_email_address), $update, 'put');
 
-                    return true;
+                    if (fusewp_is_http_code_success($response['status'])) {
+                        $this->add_contact_to_list(intval($list_id), $email_address);
+
+                        return true;
+                    }
+                } catch (\Exception $e) {
+                    // make_request() throws on any non-2xx. 404 means no contact under the old address (eg. never
+                    // synced): add them under the new one below. Anything else is a real failure.
+                    if (404 != $e->getCode()) throw $e;
                 }
             }
 
@@ -211,6 +220,12 @@ class SyncAction extends AbstractSyncAction
             return fusewp_is_http_code_success($response['status']);
 
         } catch (\Exception $e) {
+            // make_request() throws with the HTTP status as the code. Brevo answers 400 "Contact already removed from
+            // list and/or does not exist" when there's nothing to remove. (A 404 here means the list is gone: a failure.)
+            if (400 == $e->getCode() && false !== stripos($e->getMessage(), 'does not exist')) return fusewp_nothing_to_remove();
+
+            fusewp_log_error($this->brevoInstance->id, __METHOD__ . ':' . $e->getMessage());
+
             return false;
         }
     }
@@ -269,5 +284,20 @@ class SyncAction extends AbstractSyncAction
 
             return false;
         });
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        try {
+            $response = $this->brevoInstance->apiClass()->make_request('contacts/' . rawurlencode($email_address));
+
+            return $response['body']->id ?? false;
+        } catch (\Exception $e) {
+            if (404 == $e->getCode()) return false;
+            throw $e;
+        }
     }
 }

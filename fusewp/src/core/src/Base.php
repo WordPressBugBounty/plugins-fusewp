@@ -236,7 +236,8 @@ class Base
 
     public function db_updates()
     {
-        if ( ! is_admin()) {
+        // WP-CLI too: a site set up or updated from the command line otherwise waits for an admin's first visit.
+        if ( ! is_admin() && ! (defined('WP_CLI') && WP_CLI)) {
             return;
         }
 

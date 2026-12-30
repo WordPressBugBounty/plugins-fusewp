@@ -1137,6 +1137,14 @@
       "oAP" : "\/Integrations\/CampaignMonitor\/SyncAction.php",
       "oF" : 0
     },
+    "\/Integrations\/ConnectionHealth.php" : {
+      "cB" : 0,
+      "ft" : 8192,
+      "hM" : 0,
+      "oA" : 1,
+      "oAP" : "\/Integrations\/ConnectionHealth.php",
+      "oF" : 0
+    },
     "\/Integrations\/ConstantContact\/AdminSettingsPage.php" : {
       "cB" : 0,
       "ft" : 8192,

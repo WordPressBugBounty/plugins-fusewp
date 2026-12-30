@@ -16,8 +16,8 @@ use FuseWPVendor\Symfony\Component\Translation\Exception\UnsupportedSchemeExcept
  */
 class TranslationProviderCollectionFactory
 {
-    private $factories;
-    private $enabledLocales;
+    private iterable $factories;
+    private array $enabledLocales;
     /**
      * @param iterable<mixed, ProviderFactoryInterface> $factories
      */

@@ -85,7 +85,7 @@ class LicenseUpgrader
                         sprintf(
                         /* translators: %1$s Opening anchor tag, do not translate. %2$s Closing anchor tag, do not translate. */
                                 __(
-                                        'Already purchased? Simply %1$sretrieve your license key%2$s and enter it below to connect with FuseWP Pro.',
+                                        'Already purchased? Simply %1$sretrieve your license key%2$s and enter it below to connect with FuseWP Premium.',
                                         'fusewp'
                                 ),
                                 sprintf(

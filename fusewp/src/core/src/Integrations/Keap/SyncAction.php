@@ -2,6 +2,8 @@
 
 namespace FuseWP\Core\Integrations\Keap;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\Custom;
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
@@ -9,7 +11,7 @@ use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Integrations\ContactFieldEntity;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
     protected $keapInstance;
 
@@ -313,9 +315,9 @@ class SyncAction extends AbstractSyncAction
 
             $is_email_change = ! empty($old_email_address) && $email_address != $old_email_address;
 
-            $person_type = $GLOBALS['fusewp_sync_destination'][$list_id]['contact_type'];
-            $lead_source = $GLOBALS['fusewp_sync_destination'][$list_id]['lead_source_id'];
-            $owner_id    = $GLOBALS['fusewp_sync_destination'][$list_id]['lead_owner'];
+            $person_type = $GLOBALS['fusewp_sync_destination'][$list_id]['contact_type'] ?? null;
+            $lead_source = $GLOBALS['fusewp_sync_destination'][$list_id]['lead_source_id'] ?? null;
+            $owner_id    = $GLOBALS['fusewp_sync_destination'][$list_id]['lead_owner'] ?? null;
 
             $properties = [
                 "duplicate_option" => "Email",
@@ -349,7 +351,8 @@ class SyncAction extends AbstractSyncAction
 
             if ($is_email_change) {
 
-                $contact_id = $this->get_contact_id($old_email_address);
+                // a failed lookup isn't "not there": fail the job rather than create a second contact.
+                $contact_id = $this->get_contact_id($old_email_address, true);
 
                 if ( ! empty($contact_id)) {
                     unset($properties['duplicate_option']);
@@ -370,7 +373,7 @@ class SyncAction extends AbstractSyncAction
                 return true;
             }
 
-            throw new \Exception(__METHOD__ . ':' . is_string($response) ? $response : wp_json_encode($response));
+            throw new \Exception(__METHOD__ . ':' . (is_string($response) ? $response : wp_json_encode($response)));
 
         } catch (\Exception $e) {
 
@@ -386,20 +389,21 @@ class SyncAction extends AbstractSyncAction
      */
     public function unsubscribe_user($list_id, $email_address)
     {
-        $contact_id = $this->get_contact_id($email_address);
+        try {
 
-        if ( ! empty($contact_id)) {
+            // a failed lookup throws (and fails the job); no contact means nothing to remove.
+            $contact_id = $this->get_contact_id($email_address, true);
 
-            try {
+            if (empty($contact_id)) return fusewp_nothing_to_remove();
 
-                $apiClass = $this->keapInstance->apiClass();
+            $apiClass = $this->keapInstance->apiClass();
 
-                $apiClass->apiRequest(sprintf('contacts/%s/tags/%s', $contact_id, $list_id), 'DELETE');
+            $apiClass->apiRequest(sprintf('contacts/%s/tags/%s', $contact_id, $list_id), 'DELETE');
 
-                return fusewp_is_http_code_success($apiClass->getHttpClient()->getResponseHttpCode());
+            return fusewp_is_http_code_success($apiClass->getHttpClient()->getResponseHttpCode());
 
-            } catch (\Exception $e) {
-            }
+        } catch (\Exception $e) {
+            fusewp_log_error($this->keapInstance->id, __METHOD__ . ':' . $e->getMessage());
         }
 
         return false;
@@ -410,7 +414,7 @@ class SyncAction extends AbstractSyncAction
      *
      * @return int|false
      */
-    protected function get_contact_id($email_address)
+    protected function get_contact_id($email_address, $throw = false)
     {
         $func_args = $this->get_sync_payload_json_args(func_get_args(), true);
 
@@ -423,7 +427,17 @@ class SyncAction extends AbstractSyncAction
         } catch (\Exception $e) {
             fusewp_log_error($this->keapInstance->id, __METHOD__ . ':' . $e->getMessage() . '|' . $func_args);
 
+            if ($throw) throw $e;
+
             return false;
         }
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        return $this->get_contact_id($email_address, true);
     }
 }

@@ -2,6 +2,8 @@
 
 namespace FuseWP\Core\Integrations\Groundhogg;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\Custom;
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
@@ -15,7 +17,7 @@ use function Groundhogg\after_form_submit_handler;
 use function Groundhogg\get_contactdata;
 use function Groundhogg\get_owners;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
     protected $groundhoggInstance;
 
@@ -237,8 +239,8 @@ class SyncAction extends AbstractSyncAction
 
             $email = ! empty($old_email_address) && $old_email_address !== $email_address ? $old_email_address : $email_address;
 
-            $owner        = $GLOBALS['fusewp_sync_destination'][$list_id]['contact_owner'];
-            $optin_status = $GLOBALS['fusewp_sync_destination'][$list_id]['optin_status'];
+            $owner        = $GLOBALS['fusewp_sync_destination'][$list_id]['contact_owner'] ?? null;
+            $optin_status = $GLOBALS['fusewp_sync_destination'][$list_id]['optin_status'] ?? null;
             if (empty($optin_status)) $optin_status = Preferences::CONFIRMED;
 
             // This will create a new contact or fetch the one that already exists with the given email
@@ -315,10 +317,25 @@ class SyncAction extends AbstractSyncAction
     {
         $contact = get_contactdata($email_address);
 
-        if ($contact && $contact->exists()) {
-            $contact->remove_tag($list_id);
-        }
+        if ( ! $contact || ! $contact->exists()) return fusewp_nothing_to_remove();
+
+        $contact->remove_tag($list_id);
 
         return true;
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        $contact = get_contactdata($email_address);
+
+        if ( ! $contact || ! $contact->exists()) return false;
+
+        // Groundhogg moves a WordPress user's linked contact itself on a profile update: theirs, not taken.
+        $user = get_user_by('email', $email_address);
+
+        return $user && (int)$contact->get_user_id() === $user->ID ? true : $contact->get_id();
     }
 }

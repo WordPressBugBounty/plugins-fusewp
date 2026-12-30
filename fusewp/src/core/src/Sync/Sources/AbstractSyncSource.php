@@ -19,13 +19,19 @@ abstract class AbstractSyncSource
 
     protected $unsubscribe_bucket = [];
 
+    /** [user id, old email] while a profile update is synced (see the fusewp_profile_update listener). */
+    protected $profile_update_old_email = null;
+
+    /** A status no destination uses: unsubscribes from every status list and every "Any" list. */
+    const DELETED_STATUS = 'fusewp_deleted';
+
     public function __construct()
     {
         add_filter('fusewp_registered_sync_sources', [$this, 'register_source']);
         add_filter('fusewp_sync_mappable_data', [$this, 'get_custom_profile_fields']);
         add_filter('fusewp_get_mapping_user_data_entity', [$this, 'get_mapping_custom_user_data'], 10, 4);
 
-        add_action('fusewp_profile_update', function ($user_id) {
+        add_action('fusewp_profile_update', function ($user_id, $old_email_address = '') {
 
             if ( ! $user_id || ! is_numeric($user_id)) return;
 
@@ -35,11 +41,18 @@ abstract class AbstractSyncSource
 
                 static $cache = [];
                 if ( ! isset($cache[$user_id])) {
-                    $this->sync_on_update($user_id);
+                    // while this runs, subscribe jobs for this user carry the old email, so the CRM updates the
+                    // contact instead of adding a second one under the new address.
+                    $this->profile_update_old_email = [$user_id, (string)$old_email_address];
+                    try {
+                        $this->sync_on_update($user_id);
+                    } finally {
+                        $this->profile_update_old_email = null;
+                    }
                     $cache[$user_id] = true;
                 }
             }
-        });
+        }, 10, 2);
     }
 
     /**
@@ -52,7 +65,7 @@ abstract class AbstractSyncSource
     {
         $user = $wp_user_or_id;
 
-        if ( ! is_a($wp_user_or_id, '\WP_user')) {
+        if ( ! $wp_user_or_id instanceof \WP_user) {
             $user = get_userdata($wp_user_or_id);
         }
 
@@ -60,7 +73,7 @@ abstract class AbstractSyncSource
 
         $user_id = 0;
 
-        if (is_a($user, '\WP_user')) {
+        if ($user instanceof \WP_user) {
 
             $loadable_data = apply_filters('fusewp_sync_user_values', [
                 'user_email'      => $user->user_email,
@@ -102,7 +115,9 @@ abstract class AbstractSyncSource
 
     public function register_source($sources)
     {
-        $sources[$this->id] = new static();
+        // register this instance: building a new one here ran its constructor,
+        // which hooked the plugin's events again every time the list was built.
+        if ( ! isset($sources[$this->id])) $sources[$this->id] = $this;
 
         return $sources;
     }
@@ -179,6 +194,8 @@ abstract class AbstractSyncSource
 
         $email_address = apply_filters('fusewp_sync_email_address', $email_address, $rule, $user_id, $extras);
 
+        $old_email_address = $this->get_profile_update_old_email($user_id, $email_address);
+
         $destinations = fusewpVar($rule, 'destinations', [], true);
 
         if ( ! empty($destinations) && is_string($destinations)) {
@@ -201,6 +218,8 @@ abstract class AbstractSyncSource
 
                     $integration = fusewp_get_registered_sync_integrations($integration);
 
+                    if ( ! is_object($integration)) continue;
+
                     $sync_action = $integration->get_sync_action();
 
                     if ($integration instanceof IntegrationInterface) {
@@ -215,6 +234,30 @@ abstract class AbstractSyncSource
                             continue;
                         }
 
+                        // the item (eg. an affiliate) was deleted: leave the "Any" lists too.
+                        if ($destination['destination_item'] == 'any' && $status === self::DELETED_STATUS) {
+
+                            $this->unsubscribe_bucket[] = [
+                                'bucket_key' => $bucket_key,
+                                'payload'    => [
+                                    'action'                => 'unsubscribe_user',
+                                    'source_id'             => $this->id,
+                                    'rule_id'               => $rule['id'],
+                                    'destination'           => $destination,
+                                    'integration'           => $sync_action->get_integration_id(),
+                                    'mappingUserDataEntity' => $user_data,
+                                    'extras'                => $extras,
+                                    'list_id'               => $list_id,
+                                    'email_address'         => $email_address
+                                ]
+                            ];
+
+                            continue;
+                        }
+
+                        // "Any status" means every customer: a record never paid or still pending doesn't join it.
+                        if ($destination['destination_item'] == 'any' && ! $this->counts_for_any_status($extras)) continue;
+
                         if ($destination['destination_item'] == 'any') {
 
                             $this->subscribe_bucket[] = [
@@ -228,7 +271,8 @@ abstract class AbstractSyncSource
                                     'mappingUserDataEntity' => $user_data,
                                     'extras'                => $extras,
                                     'list_id'               => $list_id,
-                                    'email_address'         => $email_address
+                                    'email_address'         => $email_address,
+                                    'old_email_address'     => $old_email_address
                                 ]
                             ];
 
@@ -272,7 +316,8 @@ abstract class AbstractSyncSource
                                     'mappingUserDataEntity' => $user_data,
                                     'extras'                => $extras,
                                     'list_id'               => $list_id,
-                                    'email_address'         => $email_address
+                                    'email_address'         => $email_address,
+                                    'old_email_address'     => $old_email_address
                                 ]
                             ];
                         }
@@ -281,9 +326,113 @@ abstract class AbstractSyncSource
             }
         }
 
-        if ($status !== 'any') $this->add_status_history($extras, $status);
+        if ($status !== 'any' && $status !== self::DELETED_STATUS) $this->add_status_history($extras, $status);
 
         $this->process_subscribe_unsubscribe_actions();
+    }
+
+    /**
+     * Whether the record (an order, subscription or membership in $extras) joins the rule's "Any status" lists.
+     * Sources leave out records that were never paid or are still pending.
+     *
+     * @param mixed $extras
+     */
+    protected function counts_for_any_status($extras)
+    {
+        return true;
+    }
+
+    /**
+     * The user's email just changed (a profile update): subscribe jobs carry the old one for the CRM to update.
+     *
+     * @return string the old email while sync_on_update() runs for this user, '' otherwise.
+     */
+    protected function get_profile_update_old_email($user_id, $email_address)
+    {
+        [$updated_user, $old_email] = $this->profile_update_old_email ?? [0, ''];
+
+        return $updated_user && $updated_user == $user_id && $old_email && 0 !== strcasecmp($old_email, (string)$email_address) ? $old_email : '';
+    }
+
+    /**
+     * Leaves the lists of a rule the user no longer belongs to (eg. the old level after a level change), except
+     * lists that one of $keep_rules (the new level's rule, the "Any" rule) also syncs to: unsubscribes run before
+     * subscribes, so leaving a shared list would drop the person, or with double opt-in leave them unsubscribed.
+     *
+     * @param array|null $rule the rule to leave
+     * @param array $keep_rules rules the user still belongs to
+     * @param int $user_id
+     * @param mixed $extras
+     */
+    protected function leave_rule($rule, $keep_rules, $user_id, $extras = [])
+    {
+        if (empty($rule)) return;
+
+        $kept_lists = [];
+
+        foreach ($keep_rules as $keep_rule) {
+            foreach ($this->rule_destinations($keep_rule) as $destination) {
+                $kept_lists[] = $this->destination_list_key($destination);
+            }
+        }
+
+        $destinations = array_values(array_filter($this->rule_destinations($rule), function ($destination) use ($kept_lists) {
+            return ! in_array($this->destination_list_key($destination), $kept_lists, true);
+        }));
+
+        if (empty($destinations)) return;
+
+        $rule['destinations'] = $destinations;
+
+        $this->do_sync_execution($rule, self::DELETED_STATUS, $user_id, $extras);
+    }
+
+    /**
+     * The items (courses, levels, groups) a bulk sync covers: the one picked, or every item for an "Any" rule.
+     *
+     * @return int[]
+     */
+    protected function bulk_sync_item_ids($source_item_id)
+    {
+        static $cache = [];
+
+        if ('any' !== $source_item_id) return [absint($source_item_id)];
+
+        if ( ! isset($cache[$this->id])) {
+            $cache[$this->id] = array_map('absint', array_filter(array_keys((array)$this->get_source_items()), 'is_numeric'));
+        }
+
+        return $cache[$this->id];
+    }
+
+    /**
+     * @param array|null $rule
+     *
+     * @return array the rule's destinations, decoded.
+     */
+    protected function rule_destinations($rule)
+    {
+        $destinations = fusewpVar($rule, 'destinations', [], true);
+
+        if ( ! empty($destinations) && is_string($destinations)) {
+            $destinations = json_decode($destinations, true);
+        }
+
+        return is_array($destinations) ? $destinations : [];
+    }
+
+    /**
+     * The integration and list a destination syncs to, eg. "mailchimp|abc123". '' when the integration is gone.
+     */
+    protected function destination_list_key($destination)
+    {
+        $integration = fusewp_get_registered_sync_integrations(fusewpVar($destination, 'integration', '', true));
+
+        if ( ! is_object($integration) || ! method_exists($integration, 'get_sync_action')) return '';
+
+        $sync_action = $integration->get_sync_action();
+
+        return $sync_action->get_integration_id() . '|' . fusewpVar($destination, $sync_action::EMAIL_LIST_FIELD_ID, '');
     }
 
     /**

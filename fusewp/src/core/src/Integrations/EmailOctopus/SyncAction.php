@@ -2,6 +2,8 @@
 
 namespace FuseWP\Core\Integrations\EmailOctopus;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\Custom;
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
@@ -10,8 +12,11 @@ use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Integrations\ContactFieldEntity;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
+    // contacts are per list: see EmailChangeLookupInterface.
+    const EMAIL_CHANGE_PER_LIST = true;
+
     protected $emailOctopusInstance;
 
     /**
@@ -183,6 +188,11 @@ class SyncAction extends AbstractSyncAction
             return fusewp_is_http_code_success($response['status_code']);
 
         } catch (\Exception $e) {
+            // make_request() throws with the HTTP status as the code: 404 means they aren't there, so nothing to remove.
+            if (404 == $e->getCode()) return fusewp_nothing_to_remove();
+
+            fusewp_log_error($this->emailOctopusInstance->id, __METHOD__ . ':' . $e->getMessage());
+
             return false;
         }
     }
@@ -196,7 +206,19 @@ class SyncAction extends AbstractSyncAction
             return fusewp_is_http_code_success($response['status_code']);
 
         } catch (\Exception $e) {
+            // make_request() throws with the HTTP status as the code: 404 is "not on the list". Anything else is a
+            // real error, rethrown so subscribe_user() doesn't take it for "not there" and create a second contact.
+            if (404 != $e->getCode()) throw $e;
+
             return false;
         }
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        return $this->member_exist($list_id, $email_address) ? md5(strtolower($email_address)) : false;
     }
 }

@@ -236,6 +236,23 @@ class GravityForms extends AbstractSyncSource
         return apply_filters('fusewp_' . $this->id . '_custom_field_data', $value, $field_id, $wp_user_id, $this, $extras);
     }
 
+    /**
+     * Whether the form has another paid entry (or live subscription) with this email; the refunded one isn't any more.
+     */
+    protected function has_other_paid_entry($form_id, $email_field_id, $email_address, $entry)
+    {
+        if ( ! method_exists('\GFAPI', 'count_entries')) return false;
+
+        return \GFAPI::count_entries($form_id, [
+                'status'        => 'active',
+                'field_filters' => [
+                    ['key' => $email_field_id, 'value' => $email_address],
+                    ['key' => 'payment_status', 'operator' => 'in', 'value' => ['Paid', 'Approved', 'Active']], // a payment, or a live subscription
+                    ['key' => 'id', 'operator' => 'isnot', 'value' => $entry['id'] ?? 0]
+                ]
+            ]) > 0;
+    }
+
     protected function get_email_gf_field_id($mapped_custom_fields)
     {
         $mappable_data = $mapped_custom_fields['mappable_data'] ?? [];
@@ -279,15 +296,34 @@ class GravityForms extends AbstractSyncSource
 
         if (is_array($destinations) && ! empty($destinations)) {
 
+            // a refund takes the person off the rule's "After Successful Payment" lists, except a list another event
+            // of the rule (the submission, the refund itself) also puts them on.
+            $refund_lists = [];
+
+            if ('payment_refunded' === $event) {
+                foreach ($destinations as $destination) {
+                    if ('after_payment' !== fusewpVar($destination, 'destination_item')) {
+                        $refund_lists[] = $this->destination_list_key($destination);
+                    }
+                }
+            }
+
             foreach ($destinations as $destination) {
 
-                if (fusewpVar($destination, 'destination_item') != $event) continue;
+                $item = fusewpVar($destination, 'destination_item');
+
+                $leaves = 'payment_refunded' === $event && 'after_payment' === $item &&
+                          ! in_array($this->destination_list_key($destination), $refund_lists, true);
+
+                if ($item != $event && ! $leaves) continue;
 
                 $integration = fusewpVar($destination, 'integration', '', true);
 
                 if ( ! empty($integration)) {
 
                     $integration = fusewp_get_registered_sync_integrations($integration);
+
+                    if ( ! is_object($integration)) continue;
 
                     $sync_action = $integration->get_sync_action();
 
@@ -302,6 +338,25 @@ class GravityForms extends AbstractSyncSource
                             $email_address = $entry[$gf_email_field_id];
 
                             $list_id = fusewpVar($destination, $sync_action::EMAIL_LIST_FIELD_ID, '');
+
+                            if ($leaves) {
+
+                                // another paid entry on this form from the same email keeps them on.
+                                if ($this->has_other_paid_entry($form_id, $gf_email_field_id, $email_address, $entry)) continue;
+
+                                QueueManager::push([
+                                    'action'                => 'unsubscribe_user',
+                                    'source_id'             => $this->id,
+                                    'rule_id'               => $rule['id'],
+                                    'destination'           => $destination,
+                                    'integration'           => $sync_action->get_integration_id(),
+                                    'mappingUserDataEntity' => $user_data,
+                                    'extras'                => $entry,
+                                    'list_id'               => $list_id,
+                                    'email_address'         => $email_address
+                                ]);
+                                continue;
+                            }
 
                             QueueManager::push([
                                 'action'                => 'subscribe_user',
@@ -349,12 +404,17 @@ class GravityForms extends AbstractSyncSource
         transaction_type = 1: indicates a one-time payment.
         transaction_type = 2: indicates a subscription or recurring payment.
         */
-        if ($item['r']['transaction_type'] == '1' && $item['r']['payment_status'] == 'Paid') {
-            $this->sync_user('after_payment', $item['r']);
-        }
+        // every entry was a submission, paid or not, as with the live gform_after_submission hook.
+        $this->sync_user('form_submission', $item['r']);
 
-        if (empty($item['r']['payment_status'])) {
-            $this->sync_user('form_submission', $item['r']);
+        if (($item['r']['transaction_type'] ?? '') == '1') {
+
+            $payment_status = $item['r']['payment_status'] ?? '';
+
+            // a completed payment: "Paid", or "Approved" with gateways that record it that way (as the refund check does).
+            if (in_array($payment_status, ['Paid', 'Approved'], true)) $this->sync_user('after_payment', $item['r']);
+
+            if ($payment_status == 'Refunded') $this->sync_user('payment_refunded', $item['r']);
         }
     }
 

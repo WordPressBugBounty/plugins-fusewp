@@ -212,28 +212,41 @@ class SyncList extends \WP_List_Table
         $name = '<strong><a href="' . esc_attr($edit_url) . '">' . esc_html($source) . '</a></strong>';
 
         // its bulk sync: running (no second one), or when it last ran.
-        $state   = \FuseWP\Core\Admin\BulkSyncHandler::rule_state($rule_id);
-        $pending = $state && ! $state['finished'] ? \FuseWP\Core\Admin\BulkSyncHandler::pending_for_rule($rule_id) : 0;
-        $format  = get_option('date_format') . ' ' . get_option('time_format');
+        // (the queue is read only while it hasn't finished, see pending(), which may record it finished: read first).
+        $pending  = \FuseWP\Core\Admin\BulkSyncHandler::pending($rule_id);
+        $state    = \FuseWP\Core\Admin\BulkSyncHandler::rule_state($rule_id);
+        $queueing = \FuseWP\Core\Admin\BulkSyncHandler::is_queueing($rule_id);
+        $format   = get_option('date_format') . ' ' . get_option('time_format');
 
-        if ($pending > 0) {
+        // still queueing too, so a run whose request died can be cancelled rather than wait out its lock.
+        if ($pending > 0 || $queueing) {
             unset($actions['bulk-sync']);
             $actions = array_merge(['edit' => $actions['edit']], [
                 'cancel-bulk-sync' => sprintf("<a class='fusewp-confirm-cancel-bulk-sync' href='%s'>%s</a>", esc_url(self::cancel_bulk_sync_url($rule_id)), esc_html__('Cancel Bulk Sync', 'fusewp'))
             ], $actions);
-            /* translators: 1: records left, 2: records in all */
-            $name .= '<p class="description">' . esc_html(sprintf(__('Bulk sync running: %1$s of %2$s records left.', 'fusewp'), number_format_i18n($pending), number_format_i18n($state ? $state['total'] : $pending))) . '</p>';
+            $name .= '<p class="description">' . esc_html($queueing
+                    /* translators: %s: records queued so far */
+                    ? sprintf(__('Bulk sync running: queueing records, %s so far.', 'fusewp'), number_format_i18n((int)\FuseWP\Core\Admin\BulkSyncHandler::queued_so_far($rule_id)))
+                    /* translators: 1: records left, 2: records in all */
+                    : sprintf(__('Bulk sync running: %1$s of %2$s records left.', 'fusewp'), number_format_i18n($pending), number_format_i18n($state ? $state['total'] : $pending))) . '</p>';
         } elseif ($state) {
+            // a run whose request died while queueing counts what it queued.
+            $stopped = $state['finished'] && empty($state['cancelled']) && null !== ($queued = \FuseWP\Core\Admin\BulkSyncHandler::queued_so_far($rule_id));
+            if ($stopped) $state['total'] = $queued;
+
             // finished when its last record was handled; else (stopped, cleared) when it started.
             $name .= '<p class="description">' . esc_html(sprintf(
                 ! empty($state['cancelled'])
                     /* translators: 1: date and time, 2: number of records */
                     ? _n('Last bulk sync: cancelled %1$s, %2$s record.', 'Last bulk sync: cancelled %1$s, %2$s records.', $state['total'], 'fusewp')
+                    : ($stopped
+                    /* translators: 1: date and time, 2: number of records */
+                    ? _n('Last bulk sync: stopped early %1$s, after queueing %2$s record. Run it again to sync the rest.', 'Last bulk sync: stopped early %1$s, after queueing %2$s records. Run it again to sync the rest.', $state['total'], 'fusewp')
                     : ($state['finished']
                     /* translators: 1: date and time, 2: number of records */
                     ? _n('Last bulk sync: finished %1$s, %2$s record.', 'Last bulk sync: finished %1$s, %2$s records.', $state['total'], 'fusewp')
                     /* translators: 1: date and time, 2: number of records */
-                    : _n('Last bulk sync: started %1$s, %2$s record.', 'Last bulk sync: started %1$s, %2$s records.', $state['total'], 'fusewp')),
+                    : _n('Last bulk sync: started %1$s, %2$s record.', 'Last bulk sync: started %1$s, %2$s records.', $state['total'], 'fusewp'))),
                 wp_date($format, $state['finished'] ?: $state['started']),
                 number_format_i18n($state['total'])
             )) . '</p>';

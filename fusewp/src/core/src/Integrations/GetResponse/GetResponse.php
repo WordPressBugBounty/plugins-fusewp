@@ -79,7 +79,7 @@ class GetResponse extends AbstractIntegration
         $html .= '<select name="fusewp-getresponse-country" id="fusewp-getresponse-country">';
         foreach (
             [
-                null     => esc_html__('Select country', 'fusewp'),
+                ''       => esc_html__('Select country', 'fusewp'),
                 'poland' => 'Poland',
                 'others' => 'Others'
             ] as $key => $name

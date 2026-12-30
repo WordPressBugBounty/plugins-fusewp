@@ -1,5 +1,6 @@
 <?php
 
+declare (strict_types=1);
 /**
  * This file is part of the Carbon package.
  *
@@ -11,6 +12,7 @@
 namespace FuseWPVendor\Carbon\Traits;
 
 use FuseWPVendor\Carbon\CarbonInterface;
+use FuseWPVendor\Carbon\Exceptions\InvalidFormatException;
 use ReturnTypeWillChange;
 /**
  * Trait Modifiers.
@@ -69,7 +71,7 @@ trait Modifiers
      *
      * @param string|int|null $modifier
      *
-     * @return static|false
+     * @return static
      */
     public function next($modifier = null)
     {
@@ -140,7 +142,7 @@ trait Modifiers
      *
      * @param string|int|null $modifier
      *
-     * @return static|false
+     * @return static
      */
     public function previous($modifier = null)
     {
@@ -201,7 +203,7 @@ trait Modifiers
         $date = $this->avoidMutation()->firstOfMonth();
         $check = $date->rawFormat('Y-m');
         $date = $date->modify('+' . $nth . ' ' . static::$days[$dayOfWeek]);
-        return $date->rawFormat('Y-m') === $check ? $this->modify((string) $date) : \false;
+        return $date->rawFormat('Y-m') === $check ? $this->setDateTimeFrom($date) : \false;
     }
     /**
      * Modify to the first occurrence of a given day of the week
@@ -248,7 +250,7 @@ trait Modifiers
         $lastMonth = $date->month;
         $year = $date->year;
         $date = $date->firstOfQuarter()->modify('+' . $nth . ' ' . static::$days[$dayOfWeek]);
-        return $lastMonth < $date->month || $year !== $date->year ? \false : $this->modify((string) $date);
+        return $lastMonth < $date->month || $year !== $date->year ? \false : $this->setDateTimeFrom($date);
     }
     /**
      * Modify to the first occurrence of a given day of the week
@@ -292,7 +294,7 @@ trait Modifiers
     public function nthOfYear($nth, $dayOfWeek)
     {
         $date = $this->avoidMutation()->firstOfYear()->modify('+' . $nth . ' ' . static::$days[$dayOfWeek]);
-        return $this->year === $date->year ? $this->modify((string) $date) : \false;
+        return $this->year === $date->year ? $this->setDateTimeFrom($date) : \false;
     }
     /**
      * Modify the current instance to the average of a given instance (default now) and the current instance
@@ -304,7 +306,7 @@ trait Modifiers
      */
     public function average($date = null)
     {
-        return $this->addRealMicroseconds((int) ($this->diffInRealMicroseconds($this->resolveCarbon($date), \false) / 2));
+        return $this->addRealMicroseconds((int) ($this->diffInMicroseconds($this->resolveCarbon($date), \false) / 2));
     }
     /**
      * Get the closest date from the instance (second-precision).
@@ -316,7 +318,7 @@ trait Modifiers
      */
     public function closest($date1, $date2)
     {
-        return $this->diffInRealMicroseconds($date1) < $this->diffInRealMicroseconds($date2) ? $date1 : $date2;
+        return $this->diffInMicroseconds($date1, \true) < $this->diffInMicroseconds($date2, \true) ? $date1 : $date2;
     }
     /**
      * Get the farthest date from the instance (second-precision).
@@ -328,7 +330,7 @@ trait Modifiers
      */
     public function farthest($date1, $date2)
     {
-        return $this->diffInRealMicroseconds($date1) > $this->diffInRealMicroseconds($date2) ? $date1 : $date2;
+        return $this->diffInMicroseconds($date1, \true) > $this->diffInMicroseconds($date2, \true) ? $date1 : $date2;
     }
     /**
      * Get the minimum instance between a given instance (default now) and the current instance.
@@ -385,12 +387,12 @@ trait Modifiers
      *
      * @see https://php.net/manual/en/datetime.modify.php
      *
-     * @return static|false
+     * @return static
      */
     #[ReturnTypeWillChange]
     public function modify($modify)
     {
-        return parent::modify((string) $modify);
+        return parent::modify((string) $modify) ?: throw new InvalidFormatException('Could not modify with: ' . var_export($modify, \true));
     }
     /**
      * Similar to native modify() method of DateTime but can handle more grammars.
@@ -404,7 +406,7 @@ trait Modifiers
      *
      * @param string $modifier
      *
-     * @return static|false
+     * @return static
      */
     public function change($modifier)
     {

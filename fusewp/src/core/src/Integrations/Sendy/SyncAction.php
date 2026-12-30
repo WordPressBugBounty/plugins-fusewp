@@ -199,9 +199,20 @@ class SyncAction extends AbstractSyncAction
                 ['email' => $email_address, 'list' => $list_id, 'boolean' => 'true']
             );
 
-            return in_array($response['body'], [true, '1', 1], true);
+            if (in_array($response['body'], [true, '1', 1], true)) return true;
+
+            // Sendy's answer for an email that isn't on the list.
+            if (is_string($response['body']) && 0 === stripos(trim($response['body']), 'Email does not exist')) {
+                return fusewp_nothing_to_remove();
+            }
+
+            fusewp_log_error($this->sendyInstance->id, __METHOD__ . ':' . (is_string($response['body']) ? $response['body'] : wp_json_encode($response['body'])));
+
+            return false;
 
         } catch (\Exception $e) {
+            fusewp_log_error($this->sendyInstance->id, __METHOD__ . ':' . $e->getMessage());
+
             return false;
         }
     }

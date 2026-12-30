@@ -176,6 +176,8 @@ class SyncAction extends AbstractSyncAction
 
             $contactApi = FluentCrmApi('contacts');
 
+            if ( ! empty($old_email_address)) $this->move_contact_email($old_email_address, $email_address);
+
             $response = $contactApi->createOrUpdate($parameters);
 
             if ($response->status == 'pending') {
@@ -191,11 +193,63 @@ class SyncAction extends AbstractSyncAction
         }
     }
 
+    /**
+     * An email change: renames the contact under the old address, so it keeps its history, lists and tags. When a
+     * contact already has the new address it isn't touched here (the sync below updates it) and the address is marked
+     * as not the user's (fusewp_email_change_found_contact()), unless it's linked to that user. Only a contact linked to
+     * that user (their own); not while FluentCRM hasn't verified the user's new address, or with double
+     * opt-in on, so the new address is confirmed as before.
+     */
+    protected function move_contact_email($old_email_address, $email_address)
+    {
+        $contacts = FluentCrmApi('contacts');
+
+        // the WordPress user who changed to it (old addresses only come from profile updates): gone or changed again
+        // since, nothing to rename.
+        $user = get_user_by('email', $email_address);
+
+        if ( ! $user) return;
+
+        if ($existing = $contacts->getContact($email_address)) {
+            // FluentCRM's own user sync may have moved the user's contact already: theirs, not marked.
+            if ((int)$existing->user_id !== $user->ID) {
+                fusewp_email_change_found_contact($this->fluentcrmInstance->id, $old_email_address, $email_address, $existing->id);
+            }
+
+            return;
+        }
+
+        $contact = $contacts->getContact($old_email_address);
+
+        // only the user's own contact: FluentCRM links one only through a proven address (and drops an unproven link on
+        // an email change), so an unlinked one may be someone else's taken by registering with their address.
+        if ( ! $contact || (int)$contact->user_id !== $user->ID || $this->is_double_optin()) return;
+
+        // not while FluentCRM holds the change as unverified (flagged after the request, or still in it).
+        $helper = '\FluentCrm\App\Services\Helper';
+        if (is_callable([$helper, 'isUserEmailVerified']) && ! $helper::isUserEmailVerified($user)) return;
+        if (is_callable([$helper, 'isUnconfirmedSelfEmailChange']) && $helper::isUnconfirmedSelfEmailChange($user->ID, $email_address)) return;
+
+        $contact->email = $email_address; // the model sets its hash on save
+
+        if ( ! $contact->save()) return;
+
+        fusewp_remember_email_rename($this->fluentcrmInstance->id, $old_email_address, $email_address, $contact->id);
+
+        // as FluentCRM does when it changes a contact's email
+        do_action('fluent_crm/contact_email_changed', $contact, $old_email_address);
+    }
+
     public function unsubscribe_user($list_id, $email_address)
     {
         try {
 
-            FluentCrmApi('contacts')->getContact($email_address)->detachLists([$list_id]);
+            $contact = FluentCrmApi('contacts')->getContact($email_address);
+
+            // not in FluentCRM: nothing to detach. Calling detachLists() on null was a fatal \Error.
+            if ( ! $contact) return fusewp_nothing_to_remove();
+
+            $contact->detachLists([$list_id]);
 
             return true;
 

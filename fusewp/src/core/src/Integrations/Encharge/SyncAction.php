@@ -2,6 +2,8 @@
 
 namespace Fusewp\Core\Integrations\Encharge;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\Custom;
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
@@ -9,7 +11,7 @@ use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Integrations\ContactFieldEntity;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
     protected $enchargeInstance;
 
@@ -182,7 +184,7 @@ class SyncAction extends AbstractSyncAction
         try {
 
             if ( ! empty($old_email_address) && $email_address != $old_email_address) {
-                if ($userId = $this->get_user_id($old_email_address)) {
+                if ($userId = $this->get_user_id($old_email_address, true)) { // a failed lookup throws: no second contact
                     $parameters['id'] = $userId;
                 }
             }
@@ -224,11 +226,16 @@ class SyncAction extends AbstractSyncAction
 
             return fusewp_is_http_code_success($response['status_code']);
         } catch (\Exception $e) {
+            // make_request() throws with the HTTP status as the code: 404 means they aren't there, so nothing to remove.
+            if (404 == $e->getCode()) return fusewp_nothing_to_remove();
+
+            fusewp_log_error($this->enchargeInstance->id, __METHOD__ . ':' . $e->getMessage());
+
             return false;
         }
     }
 
-    private function get_user_id($email)
+    private function get_user_id($email, $throw = false)
     {
         try {
 
@@ -249,9 +256,25 @@ class SyncAction extends AbstractSyncAction
             }
 
         } catch (\Exception $e) {
-            fusewp_log_error($this->enchargeInstance->id, __METHOD__ . ':' . $e->getMessage());
+            // make_request() throws with the HTTP status as the code. Rethrow only what is clearly a failed request
+            // (no status, auth, timeout, rate limit, 5xx); any other 4xx is taken as "no such person".
+            $code = (int)$e->getCode();
+
+            if ($code < 400 || $code >= 500 || in_array($code, [401, 403, 408, 429])) {
+                fusewp_log_error($this->enchargeInstance->id, __METHOD__ . ':' . $e->getMessage());
+
+                if ($throw) throw $e;
+            }
         }
 
         return false;
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        return $this->get_user_id($email_address, true);
     }
 }

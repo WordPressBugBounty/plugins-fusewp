@@ -246,9 +246,9 @@ class SyncAction extends AbstractSyncAction
 
             $properties = ['email' => $email_address];
 
-            $lead_status      = $GLOBALS['fusewp_sync_destination'][$list_id]['hs_lead_status'];
-            $life_cycle_stage = $GLOBALS['fusewp_sync_destination'][$list_id]['lifecyclestage'];
-            $owner            = $GLOBALS['fusewp_sync_destination'][$list_id]['contact_owner'];
+            $lead_status      = $GLOBALS['fusewp_sync_destination'][$list_id]['hs_lead_status'] ?? null;
+            $life_cycle_stage = $GLOBALS['fusewp_sync_destination'][$list_id]['lifecyclestage'] ?? null;
+            $owner            = $GLOBALS['fusewp_sync_destination'][$list_id]['contact_owner'] ?? null;
 
             if ( ! empty($life_cycle_stage)) {
                 $properties['lifecyclestage'] = $life_cycle_stage;
@@ -274,15 +274,49 @@ class SyncAction extends AbstractSyncAction
                 $contact_data['properties'][$property] = $value;
             }
 
-            $response = $this->hubspotInstance->apiClass()->addSubscriber(
-                $this->get_transformed_list_id($list_id),
-                $is_email_change ? $old_email_address : $email_address,
-                $contact_data
-            );
+            $api     = $this->hubspotInstance->apiClass();
+            $list_id = $this->get_transformed_list_id($list_id);
+
+            // addSubscriber() only uses the old address after a 409, so a changed email would make a second contact.
+            $updated = false;
+            if ($is_email_change) {
+                try {
+                    $updated = $api->apiRequest(sprintf('crm/objects/%s/contacts/%s?idProperty=email', $api->apiVersion, rawurlencode($old_email_address)), 'PATCH', $contact_data);
+                } catch (\Exception $e) {
+                    // no contact with the old address (404) or the new one is taken (409): add or update by the new address below.
+                    $code = $api->getHttpClient()->getResponseHttpCode();
+
+                    if ( ! in_array($code, [404, 409])) throw $e;
+
+                    // another contact's address (409; or, the old address never synced, a contact already there): the
+                    // sync below updates it, and a later email change away from it mustn't move that contact.
+                    // Not when this same change already renamed the contact (another list's job, or a retry after
+                    // the rename worked): then the contact under the new address is the user's own.
+                    $renamed = get_transient($this->rename_done_key($old_email_address, $email_address));
+
+                    if ( ! $renamed && (409 === (int)$code || $this->get_contact_id($email_address))) {
+                        fusewp_mark_email_not_owned($this->hubspotInstance->id, $email_address);
+                    }
+                }
+            }
+
+            if (isset($updated->id)) {
+                set_transient($this->rename_done_key($old_email_address, $email_address), 1, DAY_IN_SECONDS);
+                delete_transient('fusewp_hubspot_contact_id_' . $old_email_address);
+                set_transient('fusewp_hubspot_contact_id_' . $email_address, $updated->id, 12 * HOUR_IN_SECONDS);
+                // as addSubscriber() does: the filter can turn adding to the list off.
+                if ('all' != $list_id && ! apply_filters('mailoptin_authifly_hubspot_disable_add_to_list', false)) {
+                    $api->apiRequest(sprintf('https://api.hubapi.com/crm/lists/%s/%s/memberships/add', $api->apiVersion, $list_id), 'PUT', [$updated->id]);
+                }
+
+                return true;
+            }
+
+            $response = $api->addSubscriber($list_id, $email_address, $contact_data);
 
             if (isset($response->id)) return true;
 
-            throw new \Exception(__METHOD__ . ':' . is_string($response) ? $response : wp_json_encode($response));
+            throw new \Exception(__METHOD__ . ':' . (is_string($response) ? $response : wp_json_encode($response)));
 
         } catch (\Exception $e) {
 
@@ -304,7 +338,8 @@ class SyncAction extends AbstractSyncAction
 
             $contact_id = $this->get_contact_id($email_address);
 
-            if ( ! $contact_id) return false;
+            // not in HubSpot: nothing to remove. (A failed lookup throws.)
+            if ( ! $contact_id) return fusewp_nothing_to_remove();
 
             $parameters = apply_filters('fusewp_hubspot_unsubscription_parameters',
                 [absint($contact_id)],
@@ -323,8 +358,18 @@ class SyncAction extends AbstractSyncAction
             return fusewp_is_http_code_success($apiClass->getHttpClient()->getResponseHttpCode());
 
         } catch (\Exception $e) {
+            fusewp_log_error($this->hubspotInstance->id, __METHOD__ . ':' . $e->getMessage());
+
             return false;
         }
+    }
+
+    /**
+     * Set once an email change renamed the contact, whichever list's job did it.
+     */
+    protected function rename_done_key($old_email_address, $email_address)
+    {
+        return 'fusewp_hubspot_renamed_' . md5(strtolower($old_email_address) . '|' . strtolower($email_address));
     }
 
     /**

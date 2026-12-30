@@ -53,7 +53,7 @@ class ProUpgrade
 
             if (!defined('FUSEWP_DETACH_LIBSODIUM')) {
                 $url = 'https://fusewp.com/pricing/?utm_source=wp_dashboard&utm_medium=upgrade&utm_campaign=row_meta';
-                $row_meta['upgrade_pro'] = '<a target="_blank" style="color:#d54e21;font-weight:bold" href="' . esc_url($url) . '" aria-label="' . esc_attr__('Upgrade to PRO', 'fusewp') . '">' . esc_html__('Go Premium', 'fusewp') . '</a>';
+                $row_meta['upgrade_pro'] = '<a target="_blank" style="color:#d54e21;font-weight:bold" href="' . esc_url($url) . '" aria-label="' . esc_attr__('Upgrade to Premium', 'fusewp') . '">' . esc_html__('Go Premium', 'fusewp') . '</a>';
             }
 
             return array_merge($links, $row_meta);

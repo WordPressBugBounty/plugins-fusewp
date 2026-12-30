@@ -90,11 +90,34 @@ class SyncAction extends AbstractSyncAction
     }
 
     /**
+     * An email change: the user under the old address gets the new one (needs the key and secret, which this
+     * integration uses), so it keeps its history. When a user already has the new address it isn't touched here (the
+     * sync below updates it) and the address is marked as not the user's (fusewp_email_change_found_contact()). A
+     * failed lookup throws (and fails the job).
+     */
+    protected function move_user_email($old_email_address, $email_address)
+    {
+        if ($existing = $this->getUserUidByEmail($email_address, true)) {
+            fusewp_email_change_found_contact($this->engageInstance->id, $old_email_address, $email_address, $existing);
+
+            return;
+        }
+
+        $uid = $this->getUserUidByEmail($old_email_address, true);
+
+        if ( ! $uid) return;
+
+        $this->engageInstance->apiClass()->put("users/$uid", ['email' => $email_address]);
+
+        fusewp_remember_email_rename($this->engageInstance->id, $old_email_address, $email_address, $uid);
+    }
+
+    /**
      * @param string $email
      *
      * @return string
      */
-    protected function getUserUidByEmail($email)
+    protected function getUserUidByEmail($email, $throw = false)
     {
         try {
 
@@ -107,6 +130,7 @@ class SyncAction extends AbstractSyncAction
             }
 
         } catch (\Exception $e) {
+            if ($throw) throw $e;
         }
 
         return false;
@@ -185,6 +209,8 @@ class SyncAction extends AbstractSyncAction
 
             $parameters = apply_filters('fusewp_engage_subscription_parameters', $payload, $this);
 
+            if ( ! empty($old_email_address)) $this->move_user_email($old_email_address, $email_address);
+
             try {
 
                 $response = $this->engageInstance->apiClass()->post("lists/$list_id/subscribers", $parameters);
@@ -224,9 +250,10 @@ class SyncAction extends AbstractSyncAction
     {
         try {
 
-            $user_uid = $this->getUserUidByEmail($email_address);
+            // a failed lookup throws (and fails the job); no user means nothing to remove.
+            $user_uid = $this->getUserUidByEmail($email_address, true);
 
-            if ( ! $user_uid) return false;
+            if ( ! $user_uid) return fusewp_nothing_to_remove();
 
             $response = $this->engageInstance->apiClass()->put("lists/$list_id/subscribers/{$user_uid}", ['subscribed' => false]);
 

@@ -47,7 +47,7 @@ $pro_features = [
     <?php endforeach; ?>
     <div>
         <a href="https://fusewp.com/pricing/?utm_source=wp_dashboard&utm_medium=upgrade&utm_campaign=sync_pro_upgrade_metabox" target="__blank" class="button-primary">
-            <?php esc_html_e('Get FuseWP Pro →', 'fusewp') ?>
+            <?php esc_html_e('Get FuseWP Premium →', 'fusewp') ?>
         </a>
     </div>
 </div>

@@ -215,7 +215,8 @@ class SyncAction extends AbstractSyncAction
                 $this
             );
 
-            if ($subscription = $this->get_subscription_by_email($email_address)) {
+            // a failed lookup throws rather than reading as "not there", which would create a second subscription.
+            if ($subscription = $this->get_subscription_by_email($email_address, true)) {
 
                 $response = $this->beehiivInstance->apiClass()->make_request(
                     "publications/{publicationId}/subscriptions/$subscription->id",
@@ -255,7 +256,7 @@ class SyncAction extends AbstractSyncAction
      *
      * @return mixed|false
      */
-    private function get_subscription_by_email($email)
+    private function get_subscription_by_email($email, $throw = false)
     {
         try {
 
@@ -274,6 +275,8 @@ class SyncAction extends AbstractSyncAction
 
         } catch (Exception $e) {
             fusewp_log_error($this->beehiivInstance->id, __METHOD__ . ':' . $e->getMessage());
+
+            if ($throw) throw $e;
         }
 
         return false;
@@ -293,7 +296,8 @@ class SyncAction extends AbstractSyncAction
 
         try {
 
-            $subscription = $this->get_subscription_by_email($email_address);
+            // throws on an API error, so a failed lookup is retried, not taken for "nothing to remove".
+            $subscription = $this->get_subscription_by_email($email_address, true);
 
             if (isset($subscription->subscription_premium_tiers) && is_array($subscription->subscription_premium_tiers)) {
                 // Extract current tier IDs
@@ -303,7 +307,7 @@ class SyncAction extends AbstractSyncAction
                 }
 
                 // If the user isn't subscribed to this tier, nothing to do
-                if ( ! in_array($list_id, $current_tier_ids)) return true;
+                if ( ! in_array($list_id, $current_tier_ids)) return fusewp_nothing_to_remove();
 
                 // Remove the specified tier
                 $updated_tier_ids = array_values(array_diff($current_tier_ids, [$list_id]));
@@ -327,7 +331,8 @@ class SyncAction extends AbstractSyncAction
                 return fusewp_is_http_code_success($response['status_code']);
             }
 
-            return true;
+            // no subscription, or a free one with no premium tiers: nothing to remove.
+            return fusewp_nothing_to_remove();
 
         } catch (Exception $e) {
             fusewp_log_error($this->beehiivInstance->id, __METHOD__ . ':' . $e->getMessage() . '|' . $func_args);

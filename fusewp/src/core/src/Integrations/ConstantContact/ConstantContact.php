@@ -21,7 +21,17 @@ class ConstantContact extends AbstractIntegration
 
         $this->adminSettingsPageInstance = new AdminSettingsPage($this);
 
+        add_action('fusewp_cache_clearing_' . $this->id, [$this, 'clear_cache']);
+
         parent::__construct();
+    }
+
+    /**
+     * Its lists, tags and fields, shared with Premium's Custom App.
+     */
+    public function clear_cache()
+    {
+        foreach (['email_list', 'tags', 'contact_fields'] as $key) delete_transient('fusewp_constant_contact_' . $key);
     }
 
     public static function features_support()

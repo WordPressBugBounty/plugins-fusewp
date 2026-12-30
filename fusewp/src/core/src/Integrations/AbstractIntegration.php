@@ -260,7 +260,8 @@ abstract class AbstractIntegration implements IntegrationInterface
 
             $result = \json_decode($response_body, true);
 
-            if ( ! isset($result['success']) || $result['success'] !== true) {
+            // a "success" without a new access token is a failed refresh too: the callers read $result['data'].
+            if ( ! isset($result['success']) || $result['success'] !== true || empty($result['data']['access_token'])) {
                 throw new \Exception('Error failed to refresh ' . $response_body);
             }
 

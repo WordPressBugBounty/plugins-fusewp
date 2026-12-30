@@ -1,5 +1,6 @@
 <?php
 
+declare (strict_types=1);
 namespace FuseWPVendor\Carbon\Doctrine;
 
 use FuseWPVendor\Carbon\Carbon;
@@ -8,9 +9,10 @@ use DateTimeInterface;
 use FuseWPVendor\Doctrine\DBAL\Platforms\AbstractPlatform;
 use FuseWPVendor\Doctrine\DBAL\Platforms\DB2Platform;
 use FuseWPVendor\Doctrine\DBAL\Platforms\OraclePlatform;
-use FuseWPVendor\Doctrine\DBAL\Platforms\SqlitePlatform;
+use FuseWPVendor\Doctrine\DBAL\Platforms\SQLitePlatform;
 use FuseWPVendor\Doctrine\DBAL\Platforms\SQLServerPlatform;
-use FuseWPVendor\Doctrine\DBAL\Types\ConversionException;
+use FuseWPVendor\Doctrine\DBAL\Types\Exception\InvalidType;
+use FuseWPVendor\Doctrine\DBAL\Types\Exception\ValueNotConvertible;
 use Exception;
 /**
  * @template T of CarbonInterface
@@ -46,10 +48,18 @@ trait CarbonTypeConverter
     }
     /**
      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
-     *
-     * @return T|null
      */
-    public function convertToPHPValue($value, AbstractPlatform $platform)
+    public function convertToDatabaseValue(mixed $value, AbstractPlatform $platform): ?string
+    {
+        if ($value === null) {
+            return $value;
+        }
+        if ($value instanceof DateTimeInterface) {
+            return $value->format('Y-m-d H:i:s.u');
+        }
+        throw InvalidType::new($value, static::class, ['null', 'DateTime', 'Carbon']);
+    }
+    private function doConvertToPHPValue(mixed $value): ?CarbonInterface
     {
         $class = $this->getCarbonClassName();
         if ($value === null || is_object($value) && is_a($value, $class)) {
@@ -66,28 +76,9 @@ trait CarbonTypeConverter
             $error = $exception;
         }
         if (!$date) {
-            throw ConversionException::conversionFailedFormat($value, $this->getTypeName(), 'Y-m-d H:i:s.u or any format supported by ' . $class . '::parse()', $error);
+            throw ValueNotConvertible::new($value, static::class, 'Y-m-d H:i:s.u or any format supported by ' . $class . '::parse()', $error);
         }
         return $date;
-    }
-    /**
-     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
-     */
-    public function convertToDatabaseValue($value, AbstractPlatform $platform): ?string
-    {
-        if ($value === null) {
-            return $value;
-        }
-        if ($value instanceof DateTimeInterface) {
-            return $value->format('Y-m-d H:i:s.u');
-        }
-        throw ConversionException::conversionFailedInvalidType($value, $this->getTypeName(), ['null', 'DateTime', 'Carbon']);
-    }
-    private function getTypeName(): string
-    {
-        $chunks = explode('\\', static::class);
-        $type = preg_replace('/Type$/', '', end($chunks));
-        return strtolower(preg_replace('/([a-z])([A-Z])/', '$1_$2', $type));
     }
     private function getMaximumPrecision(AbstractPlatform $platform): int
     {
@@ -97,7 +88,7 @@ trait CarbonTypeConverter
         if ($platform instanceof OraclePlatform) {
             return 9;
         }
-        if ($platform instanceof SQLServerPlatform || $platform instanceof SqlitePlatform) {
+        if ($platform instanceof SQLServerPlatform || $platform instanceof SQLitePlatform) {
             return 3;
         }
         return 6;

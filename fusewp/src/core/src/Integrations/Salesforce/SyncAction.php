@@ -159,7 +159,7 @@ class SyncAction extends AbstractSyncAction
     {
         $func_args = $this->get_sync_payload_json_args(func_get_args());
 
-        $tags = $GLOBALS['fusewp_sync_destination'][$list_id]['tags'];
+        $tags = $GLOBALS['fusewp_sync_destination'][$list_id]['tags'] ?? null;
 
         try {
 
@@ -181,7 +181,19 @@ class SyncAction extends AbstractSyncAction
 
             $is_email_change = ! empty($old_email_address) && $email_address != $old_email_address;
 
-            $existing_user_id = $this->find_userId_by_email($is_email_change ? $old_email_address : $email_address, $list_id);
+            // an email change renames the old address's record only when the new address isn't a record already.
+            // When it is, that record is someone else's: it's updated as any sync of that address would, and a
+            // later email change away from it mustn't move it (fusewp_mark_email_not_owned()).
+            $existing_user_id = $is_email_change ? $this->find_userId_by_email($email_address, $list_id) : false;
+
+            if ($existing_user_id) {
+                // unless this same change already renamed the record (a retry after the rename worked): then it's the user's own.
+                $renamed_key = 'fusewp_salesforce_renamed_' . md5(strtolower($old_email_address) . '|' . strtolower($email_address) . '|' . $list_id);
+                if ( ! get_transient($renamed_key)) fusewp_mark_email_not_owned($this->salesforceInstance->id, $email_address);
+                $is_email_change = false;
+            } else {
+                $existing_user_id = $this->find_userId_by_email($is_email_change ? $old_email_address : $email_address, $list_id);
+            }
 
             if ($existing_user_id) {
 
@@ -191,6 +203,12 @@ class SyncAction extends AbstractSyncAction
                     $properties,
                     ['Content-Type' => 'application/json']
                 );
+
+                if ($is_email_change) {
+                    set_transient('fusewp_salesforce_renamed_' . md5(strtolower($old_email_address) . '|' . strtolower($email_address) . '|' . $list_id), 1, DAY_IN_SECONDS);
+                    delete_transient('fusewp_salesforce_user_id_' . md5($old_email_address . $list_id));
+                    set_transient('fusewp_salesforce_user_id_' . md5($email_address . $list_id), $existing_user_id, HOUR_IN_SECONDS);
+                }
 
                 $this->add_topics_from_entity($tags, $existing_user_id);
 
@@ -248,6 +266,8 @@ class SyncAction extends AbstractSyncAction
             }
         } catch (\Exception $e) {
             fusewp_log_error($this->salesforceInstance->id, __METHOD__ . ':' . $e->getMessage());
+            // rethrown: subscribe_user() would otherwise take a failed lookup for "not there" and create a duplicate.
+            throw $e;
         }
 
         return false;
@@ -263,16 +283,19 @@ class SyncAction extends AbstractSyncAction
     {
         $func_args = $this->get_sync_payload_json_args(func_get_args());
 
-        if ( ! isset($GLOBALS['fusewp_sync_destination'][$list_id]['tags'])) return false;
+        // no topics on the rule: there's nothing to remove, so the job is done (not a failure to retry).
+        if (empty($GLOBALS['fusewp_sync_destination'][$list_id]['tags'])) return fusewp_nothing_to_remove();
 
         $tags = $GLOBALS['fusewp_sync_destination'][$list_id]['tags'];
 
         try {
 
-            return $this->remove_topics_from_entity(
-                $tags,
-                $this->find_userId_by_email($email_address, $list_id)
-            );
+            $user_id = $this->find_userId_by_email($email_address, $list_id);
+
+            // not in Salesforce: nothing to remove. (A failed lookup throws.)
+            if ( ! $user_id) return fusewp_nothing_to_remove();
+
+            return $this->remove_topics_from_entity($tags, $user_id);
 
         } catch (\Exception $e) {
 
@@ -310,34 +333,34 @@ class SyncAction extends AbstractSyncAction
      * @param $topic_ids
      * @param $user_id
      *
-     * @return bool
-     * @throws \Exception
+     * @return bool true when every assignment of the rule's topics is gone (none there is nothing to remove); false
+     *              when a delete failed (logged), so the job is retried.
+     * @throws \Exception when the query fails
      */
     public function remove_topics_from_entity($topic_ids, $user_id)
     {
-        $success = false;
+        if (empty($topic_ids) || ! $user_id) return fusewp_nothing_to_remove();
 
-        if ( ! empty($topic_ids) && $user_id) {
+        $topics_string = "'" . implode("','", $topic_ids) . "'";
 
-            $topics_string = "'" . implode("','", $topic_ids) . "'";
+        // Find TopicAssignment IDs for this contact and the specified topics
+        $query = urlencode("SELECT Id, TopicId FROM TopicAssignment WHERE EntityId = '" . $user_id . "' AND TopicId IN (" . $topics_string . ")");
 
-            // Find TopicAssignment IDs for this contact and the specified topics
-            $query = urlencode("SELECT Id, TopicId FROM TopicAssignment WHERE EntityId = '" . $user_id . "' AND TopicId IN (" . $topics_string . ")");
+        $response = $this->salesforceInstance->makeRequest('query?q=' . $query);
 
-            $response = $this->salesforceInstance->makeRequest('query?q=' . $query);
+        // none of the rule's topics on the contact (never had them, or already removed).
+        if (empty($response->records)) return fusewp_nothing_to_remove();
 
-            if ( ! empty($response->records)) {
+        $success = true;
 
-                // Delete each matching TopicAssignment record
-                foreach ($response->records as $record) {
+        // Delete each matching TopicAssignment record: one failing fails the job, whichever comes last.
+        foreach ($response->records as $record) {
 
-                    try {
-                        $this->salesforceInstance->makeRequest('sobjects/TopicAssignment/' . $record->Id, 'DELETE');
-                        $success = true;
-                    } catch (\Exception $e) {
-                        $success = false;
-                    }
-                }
+            try {
+                $this->salesforceInstance->makeRequest('sobjects/TopicAssignment/' . $record->Id, 'DELETE');
+            } catch (\Exception $e) {
+                fusewp_log_error($this->salesforceInstance->id, __METHOD__ . ':' . $e->getMessage());
+                $success = false;
             }
         }
 

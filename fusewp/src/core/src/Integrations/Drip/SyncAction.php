@@ -2,6 +2,8 @@
 
 namespace FuseWP\Core\Integrations\Drip;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\Custom;
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
@@ -9,7 +11,7 @@ use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Integrations\ContactFieldEntity;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
     protected $dripInstance;
 
@@ -117,7 +119,7 @@ class SyncAction extends AbstractSyncAction
                 return true;
             }
 
-            fusewp_log_error($this->dripInstance->id, __METHOD__ . ':' . is_string($response['body']) ? $response : wp_json_encode($response['body']));
+            fusewp_log_error($this->dripInstance->id, __METHOD__ . ':' . (is_string($response['body']) ? $response['body'] : wp_json_encode($response['body'])));
 
             return false;
 
@@ -247,5 +249,20 @@ class SyncAction extends AbstractSyncAction
         }
 
         return $options;
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        try {
+            $response = $this->dripInstance->apiClass()->make_request('subscribers/' . rawurlencode($email_address));
+
+            return $response['body']['subscribers'][0]['id'] ?? false;
+        } catch (\Exception $e) {
+            if (404 == $e->getCode()) return false;
+            throw $e;
+        }
     }
 }

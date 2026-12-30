@@ -2,13 +2,15 @@
 
 namespace FuseWP\Core\Integrations\ConvertKit;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\Custom;
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
 use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
     protected $convertkitInstance;
 
@@ -207,8 +209,8 @@ class SyncAction extends AbstractSyncAction
                 'fusewp_is_valid_data'
             );
 
-            $parameters['first_name'] = $field_mapping['firstName'];
-            $parameters['fields']     = $field_mapping['fields'];
+            $parameters['first_name'] = $field_mapping['firstName'] ?? null;
+            $parameters['fields']     = $field_mapping['fields'] ?? null;
 
             $sequences = $GLOBALS['fusewp_sync_destination'][$list_id]['sequences'] ?? false;
 
@@ -263,18 +265,19 @@ class SyncAction extends AbstractSyncAction
      */
     public function unsubscribe_user($list_id, $email_address)
     {
-        if ( ! isset($GLOBALS['fusewp_sync_destination'][$list_id]['tags'])) return false;
+        // no tags on the rule: nothing to remove, so the job is done.
+        $tags = $GLOBALS['fusewp_sync_destination'][$list_id]['tags'] ?? [];
 
-        $tags = $GLOBALS['fusewp_sync_destination'][$list_id]['tags'];
+        if ( ! is_array($tags) || empty($tags)) return fusewp_nothing_to_remove();
 
-        if (is_array($tags) && ! empty($tags)) {
+        $ok = true;
 
-            foreach ($tags as $tag_id) {
-                $this->remove_contact_tag($tag_id, $email_address);
-            }
+        foreach ($tags as $tag_id) {
+            // a tag that failed to come off is a real failure, retried.
+            $ok = $this->remove_contact_tag($tag_id, $email_address) && $ok;
         }
 
-        return true;
+        return $ok;
 
         // not unsubscribing because ConvertKit unsubscribe api (https://developers.convertkit.com/#unsubscribe-subscriber) makes subscriber inactive and
         // thus, can't be resubscribed nor added to another form/list
@@ -292,6 +295,9 @@ class SyncAction extends AbstractSyncAction
             return fusewp_is_http_code_success($response['status_code']);
 
         } catch (\Exception $e) {
+            // make_request() throws with the HTTP status as the code: 404 means no such subscriber, so nothing to remove.
+            if (404 == $e->getCode()) return true;
+
             fusewp_log_error($this->convertkitInstance->id, __METHOD__ . ':' . $e->getMessage() . '|' . $func_args);
         }
 
@@ -351,5 +357,15 @@ class SyncAction extends AbstractSyncAction
         }
 
         return false;
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        $subscriber = $this->find_contact($email_address);
+
+        return $subscriber->id ?? false;
     }
 }

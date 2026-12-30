@@ -69,7 +69,7 @@ class OptinGate
         // stand for form syncs, not for the account, checkout or LMS syncs of that address.
         $ignore_sources = $is_form ? [] : OptinCheckbox::FORM_SOURCES;
 
-        $has_consent = $ticked_now || OptinConsent::has($email, $user_id, $ignore_sources) || $this->is_grandfathered($user_id);
+        $has_consent = $ticked_now || OptinConsent::has($email, $user_id, $ignore_sources) || $this->is_grandfathered($user_id, $email);
 
         $has_consent = apply_filters('fusewp_optin_has_consent', $has_consent, $item, $user_id);
 
@@ -111,13 +111,14 @@ class OptinGate
         return strcasecmp(trim((string)$user->user_email), trim((string)$email)) === 0 ? $id : 0;
     }
 
-    protected function is_grandfathered($user_id)
+    /**
+     * An account from before opt-in, unless the job's address or the account's was erased.
+     */
+    protected function is_grandfathered($user_id, $email = '')
     {
-        if ( ! $user_id || ! OptinCheckbox::grandfather_existing()) return false;
+        $user = $user_id ? get_userdata($user_id) : false;
 
-        $user = get_userdata($user_id);
-
-        return $user && strtotime($user->user_registered . ' UTC') < OptinCheckbox::enabled_at();
+        return $user && ! OptinConsent::was_erased($email) && OptinCheckbox::is_grandfathered(strtotime($user->user_registered . ' UTC'), $user->user_email);
     }
 
     /**

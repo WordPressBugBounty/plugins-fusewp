@@ -40,9 +40,50 @@ class OptinConsent
                 ) $collate;";
     }
 
+    /** Hashes of erased addresses: an erased contact no longer counts as an existing one. */
+    const ERASED_OPTION = 'fusewp_optin_erased';
+
+    /** The hashes' own key, so new salts don't undo them. */
+    const ERASED_KEY_OPTION = 'fusewp_optin_erased_key';
+
     protected static function normalize($email)
     {
         return strtolower(trim((string)$email));
+    }
+
+    /**
+     * Whether the address had its data erased. Only a keyed hash is kept, never the address.
+     */
+    public static function was_erased($email)
+    {
+        $email = self::normalize($email);
+
+        return '' !== $email && isset(get_option(self::ERASED_OPTION, [])[self::erased_hash($email)]);
+    }
+
+    protected static function erased_hash($email)
+    {
+        $key = get_option(self::ERASED_KEY_OPTION);
+
+        if ( ! $key) {
+            $key = wp_generate_password(64, true, true);
+            add_option(self::ERASED_KEY_OPTION, $key, '', false);
+            $key = get_option(self::ERASED_KEY_OPTION); // another request may have added it first
+        }
+
+        return hash_hmac('sha256', $email, $key);
+    }
+
+    protected static function mark_erased($email)
+    {
+        $email = self::normalize($email);
+
+        if ('' === $email || self::was_erased($email)) return false;
+
+        $erased                            = (array)get_option(self::ERASED_OPTION, []);
+        $erased[self::erased_hash($email)] = 1;
+
+        return update_option(self::ERASED_OPTION, $erased, false);
     }
 
     /**
@@ -271,7 +312,15 @@ class OptinConsent
 
                 $removed = self::withdraw($email);
 
-                return ['items_removed' => $removed > 0, 'items_retained' => false, 'messages' => [], 'done' => true];
+                // or "Existing Contacts" would let an older account or guest order sync again.
+                $marked = self::mark_erased($email) || self::was_erased($email);
+
+                return [
+                    'items_removed'  => $removed > 0,
+                    'items_retained' => $marked,
+                    'messages'       => $marked ? [esc_html__('FuseWP keeps a one-way hash of the address so it is not synced again without new consent.', 'fusewp')] : [],
+                    'done'           => true
+                ];
             }
         ];
 

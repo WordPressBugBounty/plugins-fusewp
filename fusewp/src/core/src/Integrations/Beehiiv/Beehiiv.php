@@ -73,7 +73,7 @@ class Beehiiv extends AbstractIntegration
         $html .= sprintf(
             '<p>%s</p>',
             sprintf(
-                __('Log in to your %sBeehiiv account%s to get your publication ID.', 'mailoptin'),
+                __('Log in to your %sBeehiiv account%s to get your publication ID.', 'fusewp'),
                 '<a target="_blank" href="https://app.beehiiv.com/settings/workspace/api">',
                 '</a>'
             )
@@ -126,7 +126,7 @@ class Beehiiv extends AbstractIntegration
      */
     public function get_email_list()
     {
-        $lists = ['all' => __('Free Tier', 'mailoptin')];
+        $lists = ['all' => __('Free Tier', 'fusewp')];
 
         try {
 

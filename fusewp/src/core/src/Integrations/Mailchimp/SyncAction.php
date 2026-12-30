@@ -2,6 +2,8 @@
 
 namespace FuseWP\Core\Integrations\Mailchimp;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\Custom;
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
@@ -10,8 +12,11 @@ use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Integrations\ContactFieldEntity;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
+    // contacts are per list (or record type): see EmailChangeLookupInterface.
+    const EMAIL_CHANGE_PER_LIST = true;
+
     protected $mailchimpInstance;
 
     /**
@@ -197,7 +202,7 @@ class SyncAction extends AbstractSyncAction
                 return true;
             }
 
-            throw new \Exception(__METHOD__ . ':' . is_string($response) ? $response : wp_json_encode($response));
+            throw new \Exception(__METHOD__ . ':' . (is_string($response) ? $response : wp_json_encode($response)));
 
         } catch (\Exception $e) {
             fusewp_log_error($this->mailchimpInstance->id, __METHOD__ . ':' . $e->getMessage() . '|' . $func_args);
@@ -214,10 +219,11 @@ class SyncAction extends AbstractSyncAction
     {
         try {
 
-            $tags = $GLOBALS['fusewp_sync_destination'][$list_id]['tags'];
+            $tags = $GLOBALS['fusewp_sync_destination'][$list_id]['tags'] ?? '';
 
             if ($this->is_tag_segmentation()) {
-                return $this->add_member_tag($email_address, $list_id, $tags, true);
+                // no tags on the rule: nothing to remove, so the job is done.
+                return empty($tags) ? fusewp_nothing_to_remove() : $this->add_member_tag($email_address, $list_id, $tags, true);
             }
 
             $parameters = apply_filters(
@@ -238,6 +244,11 @@ class SyncAction extends AbstractSyncAction
             return fusewp_is_http_code_success($apiClass->getHttpClient()->getResponseHttpCode());
 
         } catch (\Exception $e) {
+            // not on the audience (404): nothing to unsubscribe, so the job is done.
+            if (isset($apiClass) && 404 == $apiClass->getHttpClient()->getResponseHttpCode()) return fusewp_nothing_to_remove();
+
+            fusewp_log_error($this->mailchimpInstance->id, __METHOD__ . ':' . $e->getMessage());
+
             return false;
         }
     }
@@ -285,6 +296,9 @@ class SyncAction extends AbstractSyncAction
             return fusewp_is_http_code_success($apiClass->getHttpClient()->getResponseHttpCode());
 
         } catch (\Exception $e) {
+            // removing a tag from someone not on the audience (404): nothing to remove.
+            if ($is_remove && isset($apiClass) && 404 == $apiClass->getHttpClient()->getResponseHttpCode()) return true;
+
             fusewp_log_error($this->mailchimpInstance->id, __METHOD__ . ':' . $e->getMessage() . '|' . $func_args);
 
             return false;
@@ -294,5 +308,22 @@ class SyncAction extends AbstractSyncAction
     protected function is_tag_segmentation()
     {
         return apply_filters('fusewp_sync_mailchimp_is_tag_segmentation', false, $this);
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        $api = $this->mailchimpInstance->apiClass();
+
+        try {
+            $member = $api->apiRequest(sprintf('/lists/%s/members/%s', $list_id, md5(strtolower($email_address))));
+
+            return $member->id ?? false;
+        } catch (\Exception $e) {
+            if (404 == $api->getHttpClient()->getResponseHttpCode()) return false;
+            throw $e;
+        }
     }
 }

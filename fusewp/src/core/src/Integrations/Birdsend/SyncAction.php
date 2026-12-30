@@ -2,13 +2,15 @@
 
 namespace FuseWP\Core\Integrations\Birdsend;
 
+use FuseWP\Core\Integrations\EmailChangeLookupInterface;
+
 use FuseWP\Core\Admin\Fields\Custom;
 use FuseWP\Core\Admin\Fields\FieldMap;
 use FuseWP\Core\Admin\Fields\Select;
 use FuseWP\Core\Integrations\AbstractSyncAction;
 use FuseWP\Core\Sync\Sources\MappingUserDataEntity;
 
-class SyncAction extends AbstractSyncAction
+class SyncAction extends AbstractSyncAction implements EmailChangeLookupInterface
 {
     protected $birdsendInstance;
 
@@ -165,7 +167,8 @@ class SyncAction extends AbstractSyncAction
 
             if (empty($tag_name)) return false;
 
-            $contact_id = $this->get_contact_id_by_email($email);
+            // a failed lookup throws rather than reading as "not there", which would create a second contact.
+            $contact_id = $this->get_contact_id_by_email($email, true);
 
             // update contact if email changed
             if ($is_email_change && $contact_id) {
@@ -206,9 +209,10 @@ class SyncAction extends AbstractSyncAction
      */
     public function unsubscribe_user($list_id, $email_address)
     {
-        $contact_id = $this->get_contact_id_by_email($email_address);
-
         try {
+
+            // a failed lookup throws (and fails the job); no contact means nothing to remove.
+            $contact_id = $this->get_contact_id_by_email($email_address, true);
 
             if ($contact_id) {
                 $tag_id   = explode(':', $list_id, 2)[0] ?? $list_id;
@@ -218,7 +222,7 @@ class SyncAction extends AbstractSyncAction
                 return fusewp_is_http_code_success($apiClass->getHttpClient()->getResponseHttpCode());
             }
 
-            return false;
+            return fusewp_nothing_to_remove();
 
         } catch (\Exception $e) {
 
@@ -228,7 +232,7 @@ class SyncAction extends AbstractSyncAction
         }
     }
 
-    private function get_contact_id_by_email($email)
+    private function get_contact_id_by_email($email, $throw = false)
     {
         try {
             $response = $this->birdsendInstance->apiClass()->apiRequest("contacts", 'GET', [
@@ -240,15 +244,24 @@ class SyncAction extends AbstractSyncAction
 
             if ( ! empty($data)) {
                 foreach ($data as $contact) {
-                    if ($contact->email == $email) {
+                    if (0 === strcasecmp((string)($contact->email ?? ''), $email)) {
                         return $contact->contact_id;
                     }
                 }
             }
 
         } catch (\Exception $e) {
+            if ($throw) throw $e;
         }
 
         return false;
+    }
+
+    /**
+     * For an email change: see EmailChangeLookupInterface.
+     */
+    public function email_change_contact_id($email_address, $list_id)
+    {
+        return $this->get_contact_id_by_email($email_address, true);
     }
 }

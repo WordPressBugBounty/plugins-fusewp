@@ -40,14 +40,24 @@ class Base
 
     /**
      * Perform plugin activation / installation.
+     *
+     * WP-CLI ("wp plugin activate" with no --user, as some hosts' installers run it) has no user who can activate
+     * plugins, yet the plugin is being activated: without this the tables waited for an admin's first visit, and
+     * syncs queried tables that weren't there. It runs the database routines too, so activation alone creates
+     * every table.
      */
     public static function fusewp_install()
     {
-        if ( ! current_user_can('activate_plugins') || get_option('fusewp_plugin_activated') == 'true') {
+        $can = (defined('WP_CLI') && WP_CLI) || current_user_can('activate_plugins');
+
+        if ( ! $can || get_option('fusewp_plugin_activated') == 'true') {
             return;
         }
 
         CreateDBTables::make();
+
+        // activation from WP-CLI runs after plugins_loaded, where Base::db_updates() would have run them.
+        \FuseWP\Core\DBUpdates::get_instance()->maybe_update();
 
         add_option('fusewp_install_date', current_time('mysql'));
         add_option('fusewp_plugin_activated', 'true');
